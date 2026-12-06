@@ -100,6 +100,8 @@ function gameStatus(){
   };
 }
 function render(){
+  // Keep a half-typed chat message when the screen redraws because someone else did something.
+  const draft=$('#mt'), keep = draft && {v:draft.value, f:document.activeElement===draft};
   if(!crew.members?.[meId()]){ renderJoin(); return; }
   const st=gameStatus(), lb=standings(crew,board), mine=lb.findIndex(x=>x.id===meId())+1;
   $('#app').innerHTML = `${store.demo?'<div class="demo">Demo mode: saved on this device only. Add a Firebase config to play with friends.</div>':''}
@@ -112,7 +114,7 @@ function render(){
     <div class="tiles">
       <button class="tile t1" data-g="trivia">${ICON.trivia}<div><h3>Trivia Sprint</h3><p>Fast answers score more</p></div><span class="st">${esc(st.trivia)}</span></button>
       <button class="tile t2" data-g="escape">${ICON.escape}<div><h3>The Lockbox</h3><p>Mini escape room</p></div><span class="st">${esc(st.escape)}</span></button>
-      <button class="tile t3" data-g="draw">${ICON.draw}<div><h3>Sketch &amp; Guess</h3><p>Gartic-style, async</p></div><span class="st">${esc(st.draw)}</span></button>
+      <button class="tile t3" data-g="draw">${ICON.draw}<div><h3>Sketch &amp; Guess</h3><p>Draw yours, guess theirs</p></div><span class="st">${esc(st.draw)}</span></button>
     </div>
     <div class="tabs"><button data-t="play" class="${tab==='play'?'on':''}">Leaderboard</button><button data-t="chat" class="${tab==='chat'?'on':''}">Chat</button></div>
     <div id="tb">${tab==='play'?boardHTML(lb):chatHTML()}</div>
@@ -122,7 +124,7 @@ function render(){
   document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { tab=b.dataset.t; render(); });
   $('#inv').onclick = invite;
   if(tab==='play'){ document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{ board=b.dataset.b; render(); }); $('#shr').onclick=shareResults; }
-  else bindChat();
+  else { bindChat(); if(keep){ $('#mt').value=keep.v; if(keep.f) $('#mt').focus(); } }
 }
 function boardHTML(lb){
   return `<div class="card lb">
@@ -140,16 +142,16 @@ function chatHTML(){
 }
 function bindChat(){
   const fd=$('#fd'); if(fd) fd.scrollTop=fd.scrollHeight;
-  $('#sf').onsubmit = e => { e.preventDefault(); const t=$('#mt').value.trim(); if(!t) return; store.push(`crews/${code}/feed`,{type:'chat',mid:meId(),text:t,at:Date.now()}); };
+  $('#sf').onsubmit = e => { e.preventDefault(); const t=$('#mt').value.trim(); if(!t) return; $('#mt').value=''; store.push(`crews/${code}/feed`,{type:'chat',mid:meId(),text:t,at:Date.now()}); };
   document.querySelectorAll('.rx button').forEach(b => b.onclick = () => { const p=`crews/${code}/feed/${b.dataset.k}/r/${b.dataset.r}/${meId()}`; store.set(p, b.classList.contains('me')?null:true); });
 }
 function sysPost(text){ return store.push(`crews/${code}/feed`,{type:'sys',mid:meId(),text,at:Date.now()}); }
 
 // ---------- overlay helpers ----------
 function ov(html){ $('#ovb').innerHTML=html; $('#ov').classList.add('show'); $('#ov').scrollTop=0; const x=$('#ovx'); if(x) x.onclick=closeOv; }
-function closeOv(){ clearInterval(timer); $('#ov').classList.remove('show'); render(); }
+function closeOv(){ run++; clearInterval(timer); $('#ov').classList.remove('show'); render(); }
 const head = (t) => `<div class="ovh"><b>${esc(t)}</b><button class="btn alt" id="ovx" style="min-height:40px;padding:6px 14px">Close</button></div>`;
-let timer=null;
+let timer=null, run=0; // `run` changes whenever a game closes, so leftover delayed steps know to stop
 function resultScreen(title, score, line){
   ov(`${head(title)}<div class="center" style="padding:30px 0"><p class="muted">Your score</p><p class="big">${fmt(score)}</p><p>${esc(line)}</p><button class="btn" id="bk">Back to the crew</button></div>`);
   $('#bk').onclick=closeOv;
@@ -158,6 +160,7 @@ function resultScreen(title, score, line){
 // ---------- Trivia Sprint ----------
 function playTrivia(){
   const done=crew.scores?.[WK]?.trivia?.[meId()]; if(done) return resultScreen('Trivia Sprint',done.score,`You got ${done.correct}/8 this week. New questions on Monday.`);
+  const myRun=++run;
   const qs = weekContent(code).trivia.map(([q,opts]) => { const r=rng(q+meId()); return {q, right:opts[0], opts:pick(opts,4,r)}; });
   let i=0, score=0, correct=0;
   const next = () => {
@@ -171,7 +174,7 @@ function playTrivia(){
       const btns=[...document.querySelectorAll('.opt')];
       btns.forEach(b=>{ if(Q.opts[b.dataset.k]===Q.right) b.classList.add('ok'); });
       if(k!=null && Q.opts[k]===Q.right){ correct++; score+=200+Math.round(left*15); } else if(k!=null) btns[k].classList.add('no');
-      setTimeout(()=>{ i++; next(); }, 1100);
+      setTimeout(()=>{ if(myRun!==run) return; i++; next(); }, 1100);
     };
     document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>answer(+b.dataset.k));
     timer=setInterval(()=>{ left-=.25; const el=$('#tb2'); if(el) el.style.width=Math.max(0,left/T*100)+'%'; if(left<=0) answer(null); },250);
@@ -228,7 +231,7 @@ function drawHub(){
 function guess(a){
   const d=crew.drawings[WK][a], m=crew.members?.[a];
   ov(`${head('Guess the drawing')}<p class="muted">By ${esc(m?.name||'Someone')} · one guess only</p><img src="${esc(d.img)}" alt="drawing" style="width:100%;max-width:420px;border-radius:14px;border:2px solid var(--line)">
-    <form id="gf" class="send"><input type="text" id="ga" autocomplete="off" placeholder="What is it?"><button class="btn">Guess</button></form>`);
+    <form id="gf" class="send"><input type="text" id="ga" maxlength="60" autocomplete="off" placeholder="What is it?"><button class="btn">Guess</button></form>`);
   $('#ga').focus();
   $('#gf').onsubmit = async e => { e.preventDefault(); const v=$('#ga').value.trim(); if(!v) return;
     const ok = norm(v)===norm(d.prompt) || norm(v).includes(norm(d.prompt));
