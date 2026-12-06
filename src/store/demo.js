@@ -10,8 +10,13 @@ export function demoStore(){
   let root = LS.get('cp_demo') || {};
   const subs = new Set();
   const save = () => { LS.set('cp_demo', root); subs.forEach(f => f()); };
+  // Stand-in for the anonymous Firebase player id: one per browser.
+  let uid = LS.get('cp_uid'); if(!uid){ uid = rid(); LS.set('cp_uid', uid); }
   return {
     demo:true,
+    uid: () => uid,
+    async createCrew(code, data){ if(root.crews?.[code]) return false; setPath(root,'crews/'+code,structuredClone(data)); save(); return true; },
+    async joinCrew(code, member){ if(!root.crews?.[code]) return false; setPath(root,`crews/${code}/members/${uid}`,structuredClone(member)); save(); return true; },
     async get(p){ return structuredClone(getPath(root,p) ?? null); },
     async set(p,v){ setPath(root,p,structuredClone(v)); save(); },
     async push(p,v){ setPath(root,p+'/'+Date.now().toString(36)+rid(4),structuredClone(v)); save(); },

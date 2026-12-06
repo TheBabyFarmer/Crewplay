@@ -1,0 +1,86 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "crews": {
+      "$code": {
+        ".read": "auth != null && data.child('members').child(auth.uid).exists()",
+        ".write": "auth != null && !data.exists() && newData.child('members').child(auth.uid).exists()",
+        ".validate": "$code.matches(/^[A-Z0-9]{4,8}$/) && newData.hasChildren(['name', 'created', 'members'])",
+        "name": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 28" },
+        "created": { ".validate": "newData.isNumber()" },
+        "members": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && newData.exists() && root.child('crews').child($code).child('name').exists()",
+            ".validate": "($uid === auth.uid || data.exists()) && newData.hasChildren(['name', 'color', 'joined'])",
+            "name": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 20" },
+            "color": { ".validate": "newData.isString() && newData.val().matches(/^#[0-9a-f]{6}$/)" },
+            "joined": { ".validate": "newData.isNumber()" },
+            "$other": { ".validate": false }
+          }
+        },
+        "scores": {
+          "$wk": {
+            ".validate": "$wk.matches(/^wk[0-9]{8}$/)",
+            "$game": {
+              ".validate": "$game === 'trivia' || $game === 'escape'",
+              "$uid": {
+                ".write": "auth != null && auth.uid === $uid && !data.exists() && root.child('crews').child($code).child('members').child(auth.uid).exists()",
+                ".validate": "newData.child('score').isNumber() && newData.child('score').val() >= 0 && newData.child('score').val() <= 4000"
+              }
+            }
+          }
+        },
+        "drawings": {
+          "$wk": {
+            ".validate": "$wk.matches(/^wk[0-9]{8}$/)",
+            "$uid": {
+              ".write": "auth != null && auth.uid === $uid && !data.exists() && root.child('crews').child($code).child('members').child(auth.uid).exists()",
+              ".validate": "newData.hasChildren(['prompt', 'img', 'at'])",
+              "prompt": { ".validate": "newData.isString() && newData.val().length <= 30" },
+              "img": { ".validate": "newData.isString() && newData.val().beginsWith('data:image/jpeg;base64,') && newData.val().length <= 200000" },
+              "at": { ".validate": "newData.isNumber()" },
+              "$other": { ".validate": false }
+            }
+          }
+        },
+        "guesses": {
+          "$wk": {
+            ".validate": "$wk.matches(/^wk[0-9]{8}$/)",
+            "$artist": {
+              "$uid": {
+                ".write": "auth != null && auth.uid === $uid && $artist !== $uid && !data.exists() && root.child('crews').child($code).child('members').child(auth.uid).exists() && root.child('crews').child($code).child('drawings').child($wk).child($artist).exists()",
+                ".validate": "newData.hasChildren(['guess', 'correct', 'at'])",
+                "guess": { ".validate": "newData.isString() && newData.val().length <= 60" },
+                "correct": { ".validate": "newData.isBoolean()" },
+                "at": { ".validate": "newData.isNumber()" },
+                "$other": { ".validate": false }
+              }
+            }
+          }
+        },
+        "feed": {
+          "$id": {
+            ".write": "auth != null && !data.exists() && newData.child('mid').val() === auth.uid && root.child('crews').child($code).child('members').child(auth.uid).exists()",
+            ".validate": "newData.hasChildren(['type', 'mid', 'text', 'at'])",
+            "type": { ".validate": "newData.val() === 'chat' || newData.val() === 'sys'" },
+            "mid": { ".validate": "newData.isString()" },
+            "text": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 300" },
+            "at": { ".validate": "newData.isNumber()" },
+            "r": {
+              "$rk": {
+                ".validate": "$rk === 'fire' || $rk === 'lol' || $rk === 'clap'",
+                "$uid": {
+                  ".write": "auth != null && auth.uid === $uid && root.child('crews').child($code).child('members').child(auth.uid).exists()",
+                  ".validate": "newData.val() === true"
+                }
+              }
+            },
+            "$other": { ".validate": false }
+          }
+        },
+        "$other": { ".validate": false }
+      }
+    }
+  }
+}

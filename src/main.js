@@ -6,10 +6,17 @@ import { $, esc, LS, rid, COLORS, norm, rng, pick, pad, fmt, mmss, ordinal, ago 
 import { WK, WK_LABEL } from './week.js';
 import { weekContent, promptFor } from './content.js';
 import { demoStore, seedDemo } from './store/demo.js';
-import { fbStore } from './store/firebase.js';
 
-// ====== CONFIG: paste your Firebase web config here to go live (null = demo mode on this device) ======
-const FIREBASE_CONFIG = null;
+// Firebase settings come from environment variables (see .env.example).
+// With no database URL set, the app runs in demo mode on this device only.
+const FIREBASE_CONFIG = import.meta.env.VITE_FIREBASE_DATABASE_URL ? {
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+  databaseURL: import.meta.env.VITE_FIREBASE_DATABASE_URL,
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+  appId: import.meta.env.VITE_FIREBASE_APP_ID,
+} : null;
+const USE_EMULATOR = import.meta.env.VITE_USE_EMULATOR === '1';
 const APP = 'Crewplay';
 
 // ---------- app state ----------
@@ -53,20 +60,25 @@ function renderJoin(err=''){
 function nameOk(){ const n=$('#nm').value.trim(); if(!n){ $('#er').textContent='Add your name first.'; return null; } return n; }
 async function join(c){
   const n=nameOk(); if(!n) return; if(!c){ $('#er').textContent='Enter a crew code.'; return; }
-  const ex = await store.get('crews/'+c); if(!ex){ $('#er').textContent='No crew found with that code.'; return; }
-  let id = me?.crew===c ? me.id : null;
-  if(!id){ const found=Object.entries(ex.members||{}).find(([,m])=>m.name.toLowerCase()===n.toLowerCase()); id = found?found[0]:rid(); }
-  const used = Object.values(ex.members||{}).map(m=>m.color);
-  const mem = ex.members?.[id] || {name:n, color:COLORS.find(x=>!used.includes(x))||COLORS[Object.keys(ex.members||{}).length%8], joined:Date.now()};
-  mem.name=n; await store.set(`crews/${c}/members/${id}`, mem);
-  if(!ex.members?.[id]) await store.push(`crews/${c}/feed`, {type:'sys',mid:id,text:'joined the crew',at:Date.now()});
+  const id=store.uid();
+  // Already a member (e.g. rejoining)? Then we can read the crew straight away.
+  let ex = await store.get('crews/'+c), isNew = !ex?.members?.[id];
+  if(isNew){
+    if(!await store.joinCrew(c, {name:n, color:COLORS[0], joined:Date.now()})){ $('#er').textContent='No crew found with that code.'; return; }
+    ex = await store.get('crews/'+c);
+  }
+  const others = Object.entries(ex.members||{}).filter(([k])=>k!==id).map(([,m])=>m.color);
+  const mem = {...ex.members[id], name:n};
+  if(isNew) mem.color = COLORS.find(x=>!others.includes(x)) || COLORS[others.length%8];
+  await store.set(`crews/${c}/members/${id}`, mem);
+  if(isNew) await store.push(`crews/${c}/feed`, {type:'sys',mid:id,text:'joined the crew',at:Date.now()});
   me={id,name:n,crew:c}; LS.set('cp_me',me); open(c);
 }
 async function create(){
   const n=nameOk(); if(!n) return; const cn=$('#cn').value.trim()||`${n}'s crew`;
-  let c; do{ c=rid(6).toUpperCase(); } while(await store.get('crews/'+c));
-  const id=rid();
-  await store.set('crews/'+c,{name:cn,created:Date.now(),members:{[id]:{name:n,color:COLORS[0],joined:Date.now()}},feed:{a0:{type:'sys',mid:id,text:'started the crew',at:Date.now()}}});
+  const id=store.uid(), now=Date.now();
+  const data = {name:cn,created:now,members:{[id]:{name:n,color:COLORS[0],joined:now}},feed:{a0:{type:'sys',mid:id,text:'started the crew',at:now}}};
+  let c; do{ c=rid(6).toUpperCase(); } while(!await store.createCrew(c, data));
   me={id,name:n,crew:c}; LS.set('cp_me',me); open(c);
 }
 function open(c){ code=c; unsub?.(); unsub = store.sub(c, v => { crew=v; if(!crew){ renderJoin('That crew no longer exists.'); return; } render(); }); }
@@ -264,8 +276,17 @@ const invite = () => shareSheet('Invite your crew', `Join ${crew.name} on ${APP}
 
 // ---------- boot ----------
 (async () => {
-  try{ store = FIREBASE_CONFIG ? await fbStore(FIREBASE_CONFIG) : demoStore(); }
-  catch(e){ store = demoStore(); }
+  try{
+    store = FIREBASE_CONFIG
+      ? await (await import('./store/firebase.js')).fbStore(FIREBASE_CONFIG, { emulator: USE_EMULATOR })
+      : demoStore();
+  }catch(e){
+    console.error(e);
+    $('#app').innerHTML = `<div class="hero"><div class="wrap"><p class="logo">Crew<b>play</b></p><p>Couldn't connect. Check your internet and reload.</p></div></div>`;
+    return;
+  }
   if(store.demo) await seedDemo(store);
-  if(me?.crew && await store.get('crews/'+me.crew)) open(me.crew); else renderJoin();
+  // The player id always comes from the store (Firebase sign-in, or this browser in demo mode).
+  if(me) me.id = store.uid();
+  if(me?.crew && await store.get(`crews/${me.crew}/members/${me.id}`)) open(me.crew); else renderJoin();
 })();
