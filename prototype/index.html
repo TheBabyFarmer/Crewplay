@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Crewplay</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful, confident, a games night in your pocket
+   IDEA: a board-game box lid — each game is its own coloured tile
+   PICTURE: the week's three game tiles, big, at the top
+   COLOUR and TYPE: cobalt ground, coral, sunflower, white; Rubik
+   LAYOUT: one column on phones; tiles, then board / chat tabs */
+:root{color-scheme:light dark;--bg:light-dark(#f6f6fb,#0e1020);--card:light-dark(#fff,#1a1d33);--ink:light-dark(#14142b,#f3f3f7);--mute:light-dark(#5b5d78,#a7a9c4);--line:light-dark(#e3e3ee,#2b2f4d);--cob:#2340ff;--coral:#ff5a4e;--sun:#ffc929;--teal:#14a3a1;--good:#1a9e5c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit}
+.wrap{max-width:760px;margin:0 auto;padding:0 max(4vw,14px)}
+header{background:var(--cob);color:#fff;padding:22px 0 64px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.logo{font-weight:800;font-size:28px;letter-spacing:-.5px}
+.logo b{color:var(--sun)}
+.pill{background:rgba(255,255,255,.16);border:0;color:#fff;border-radius:99px;padding:8px 14px;font-size:14px;cursor:pointer;min-height:40px}
+h1{font-size:clamp(28px,6vw,44px);line-height:1.05;margin:18px 0 4px;text-wrap:balance}
+.sub{opacity:.85;margin:0}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:-44px}
+.tile{border:0;border-radius:18px;padding:16px 14px;text-align:left;color:#14142b;cursor:pointer;min-height:168px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 8px 0 rgba(0,0,0,.18);transition:transform .15s}
+.tile:active{transform:translateY(4px);box-shadow:0 4px 0 rgba(0,0,0,.18)}
+.tile h3{margin:0;font-size:19px;line-height:1.1}
+.tile p{margin:4px 0 0;font-size:13px;opacity:.8}
+.tile .st{font-weight:700;font-size:14px}
+.t1{background:var(--coral);color:#fff}.t2{background:var(--teal);color:#fff}.t3{background:var(--sun)}
+.tile svg{width:42px;height:42px}
+@media(max-width:600px){.tiles{grid-template-columns:1fr}.tile{min-height:0;flex-direction:row;align-items:center;gap:12px}.tile>div{flex:1}}
+.tabs{display:flex;gap:6px;margin:22px 0 12px;border-bottom:2px solid var(--line)}
+.tabs button{background:none;border:0;padding:10px 14px;color:var(--mute);font-weight:700;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px;min-height:44px}
+.tabs button.on{color:var(--ink);border-color:var(--cob)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
+.row{display:flex;align-items:center;gap:10px}
+.av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:14px;flex:none}
+.lb .row{padding:9px 0;border-bottom:1px solid var(--line)}.lb .row:last-child{border:0}
+.lb .n{flex:1;font-weight:500}.lb .p{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rank{width:22px;color:var(--mute);font-weight:700;text-align:right}
+.seg{display:inline-flex;background:var(--line);border-radius:99px;padding:3px;margin-bottom:10px}
+.seg button{border:0;background:none;padding:6px 14px;border-radius:99px;cursor:pointer;color:var(--ink);font-size:14px;min-height:36px}
+.seg button.on{background:var(--card);font-weight:700}
+.feed{display:flex;flex-direction:column;gap:10px;max-height:56vh;overflow:auto;padding-right:4px}
+.msg{display:flex;gap:10px}.msg .b{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 12px;flex:1}
+.msg.sys .b{background:transparent;border-style:dashed}
+.msg small{color:var(--mute);font-size:13px}
+.rx{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}.rx button{border:1px solid var(--line);background:var(--bg);border-radius:99px;padding:2px 9px;font-size:13px;cursor:pointer;color:var(--ink);min-height:30px}.rx button.me{border-color:var(--cob)}
+.send{display:flex;gap:8px;margin-top:12px}
+input[type=text]{width:100%;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font-size:16px}
+input:focus,button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.btn{background:var(--cob);color:#fff;border:0;border-radius:12px;padding:12px 18px;font-weight:700;cursor:pointer;min-height:46px;white-space:nowrap}
+.btn.alt{background:var(--card);color:var(--ink);border:2px solid var(--line)}
+.btn:disabled{opacity:.45}
+.muted{color:var(--mute);font-size:14px}
+.ov{position:fixed;inset:0;background:var(--bg);z-index:10;overflow:auto;display:none}
+.ov.show{display:block}
+.ovh{display:flex;justify-content:space-between;align-items:center;padding:14px 0}
+.opt{display:block;width:100%;text-align:left;padding:14px 16px;margin:8px 0;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font-size:16px;min-height:52px}
+.opt.ok{border-color:var(--good);background:color-mix(in srgb,var(--good) 18%,var(--card))}
+.opt.no{border-color:var(--coral);background:color-mix(in srgb,var(--coral) 18%,var(--card))}
+.bar{height:8px;background:var(--line);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--coral);transition:width .25s linear}
+.q{font-size:clamp(20px,4.6vw,26px);font-weight:700;line-height:1.2;margin:18px 0 8px}
+.lock{font-size:15px;color:var(--mute);font-weight:700}
+.shake{animation:sh .35s}@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+canvas{width:100%;max-width:420px;aspect-ratio:1;background:#fff;border-radius:14px;border:2px solid var(--line);touch-action:none;display:block}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.sw{width:36px;height:36px;border-radius:50%;border:3px solid transparent;cursor:pointer}.sw.on{border-color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.dr{border:2px solid var(--line);border-radius:14px;background:var(--card);padding:6px;cursor:pointer;color:var(--ink);text-align:left}
+.dr img{width:100%;border-radius:10px;display:block;background:#fff}
+.big{font-size:52px;font-weight:800;line-height:1;margin:10px 0}
+.center{text-align:center}
+.demo{background:var(--sun);color:#14142b;font-size:13px;padding:6px 0;text-align:center}
+.hero{min-height:100vh;background:var(--cob);color:#fff;display:flex;align-items:center}
+.hero .card{color:var(--ink)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div id="app"><div class="hero"><div class="wrap"><p class="logo">Crew<b>play</b></p><p>Loading…</p></div></div></div>
+<div class="ov" id="ov"><div class="wrap" id="ovb"></div></div>
+<script type="module">
+{
+// ====== CONFIG: paste your Firebase web config here to go live (null = demo mode on this device) ======
+const FIREBASE_CONFIG = null;
+const APP = 'Crewplay';
+
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS = { get(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch{ return null; } }, set(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch{} } };
+const rid = (n=8) => Array.from({length:n}, () => 'abcdefghjkmnpqrstuvwxyz23456789'[Math.random()*31|0]).join('');
+const COLORS = ['#2340ff','#ff5a4e','#14a3a1','#d9a400','#9b3dd1','#e0457b','#1a9e5c','#ff8a1f'];
+const norm = s => String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'').replace(/s$/,'');
+
+// ---------- seeded random ----------
+function hash(s){ let h=1779033703^s.length; for(let i=0;i<s.length;i++){ h=Math.imul(h^s.charCodeAt(i),3432918353); h=h<<13|h>>>19; } return h>>>0; }
+function rng(seed){ let a=hash(seed); return () => { a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+function pick(arr, n, r){ const a=[...arr]; for(let i=a.length-1;i>0;i--){ const j=r()*(i+1)|0; [a[i],a[j]]=[a[j],a[i]]; } return a.slice(0,n); }
+
+// ---------- week ----------
+function weekStart(d=new Date()){ const x=new Date(d.getFullYear(),d.getMonth(),d.getDate()); const dow=(x.getDay()+6)%7; x.setDate(x.getDate()-dow); return x; }
+const pad = n => String(n).padStart(2,'0');
+const WK = (() => { const s=weekStart(); return `wk${s.getFullYear()}${pad(s.getMonth()+1)}${pad(s.getDate())}`; })();
+const WK_LABEL = weekStart().toLocaleDateString(undefined,{day:'numeric',month:'short'});
+
+// ---------- content banks ----------
+const TRIVIA = [
+ ['Which planet has the most moons?',['Saturn','Jupiter','Neptune','Mars']],
+ ['What is the capital of Canada?',['Ottawa','Toronto','Vancouver','Montreal']],
+ ['Which element has the chemical symbol "Fe"?',['Iron','Fluorine','Lead','Tin']],
+ ['How many players are on a basketball team on court?',['5','6','7','4']],
+ ['Who painted "The Starry Night"?',['Vincent van Gogh','Claude Monet','Pablo Picasso','Salvador Dalí']],
+ ['Which country has the most time zones (including territories)?',['France','Russia','USA','China']],
+ ['What is the largest ocean on Earth?',['Pacific','Atlantic','Indian','Arctic']],
+ ['In which year did the Berlin Wall fall?',['1989','1991','1985','1979']],
+ ['What is the smallest prime number?',['2','1','3','0']],
+ ['Which band released "Bohemian Rhapsody"?',['Queen','The Beatles','Led Zeppelin','ABBA']],
+ ['What is the hardest natural substance?',['Diamond','Quartz','Titanium','Granite']],
+ ['Which flag features a red maple leaf?',['Canada','Japan','Switzerland','Peru']],
+ ['How many hearts does an octopus have?',['3','1','2','8']],
+ ['Which language has the most native speakers?',['Mandarin Chinese','English','Spanish','Hindi']],
+ ['What is the longest river in South America?',['Amazon','Paraná','Orinoco','Magdalena']],
+ ['Which film won the first ever Best Picture Oscar?',['Wings','Casablanca','Gone with the Wind','Sunrise']],
+ ['Mount Kilimanjaro is in which country?',['Tanzania','Kenya','Uganda','Ethiopia']],
+ ['What does "www" stand for?',['World Wide Web','Wide World Web','Web World Wide','World Web Wide']],
+ ['Which gas do plants absorb from the air?',['Carbon dioxide','Oxygen','Nitrogen','Helium']],
+ ['Who wrote "Pride and Prejudice"?',['Jane Austen','Charlotte Brontë','Emily Dickinson','Mary Shelley']],
+ ['Which is the only mammal capable of true flight?',['Bat','Flying squirrel','Sugar glider','Colugo']],
+ ['What is the currency of Japan?',['Yen','Won','Yuan','Ringgit']],
+ ['Which sport uses the term "love" for zero?',['Tennis','Golf','Cricket','Squash']],
+ ['Which ancient wonder stood in Alexandria?',['The Lighthouse','The Colossus','The Hanging Gardens','The Mausoleum']],
+ ['How many bones are in the adult human body?',['206','201','212','198']],
+ ['What colour is a giraffe\'s tongue?',['Dark blue-purple','Pink','Red','Grey']],
+ ['Which country gifted the Statue of Liberty to the USA?',['France','England','Spain','Italy']],
+ ['What is the main ingredient in guacamole?',['Avocado','Lime','Tomato','Pea']],
+ ['Which Beatle was the drummer?',['Ringo Starr','Paul McCartney','George Harrison','John Lennon']],
+ ['Which desert is the largest hot desert?',['Sahara','Arabian','Gobi','Kalahari']],
+ ['What is the boiling point of water at sea level in °F?',['212','200','180','100']],
+ ['Which video game character is known as "the blue blur"?',['Sonic','Mega Man','Kirby','Link']],
+ ['Which country has won the most FIFA World Cups?',['Brazil','Germany','Italy','Argentina']],
+ ['Which organ produces insulin?',['Pancreas','Liver','Kidney','Spleen']],
+ ['What is the capital of New Zealand?',['Wellington','Auckland','Christchurch','Queenstown']],
+ ['Which instrument has 88 keys?',['Piano','Organ','Accordion','Harpsichord']],
+];
+const PUZZLES = [
+ {q:'I have keys but open no locks. I have space but no room. You can enter, but you can\'t go outside. What am I?',a:['keyboard'],h:'You\'re probably touching one right now… or its on-screen cousin.'},
+ {q:'The padlock needs 4 digits: legs on a spider, sides on a hexagon, days in a week, then players on a soccer side minus ten.',a:['8671'],h:'Spider legs = 8. Hexagon sides = 6.'},
+ {q:'A note on the door reads "GJSF". Shift every letter back one place in the alphabet.',a:['fire'],h:'G becomes F.'},
+ {q:'What has to be broken before you can use it?',a:['egg','anegg'],h:'Breakfast.'},
+ {q:'The safe dial shows: 2, 3, 5, 7, 11, ? — enter the next number.',a:['13'],h:'They are all prime.'},
+ {q:'Rearrange the letters of LISTEN to get a word meaning "quiet".',a:['silent'],h:'Starts with S.'},
+ {q:'The more you take, the more you leave behind. What are they?',a:['footstep','footsteps','step'],h:'Think about walking.'},
+ {q:'Three hours from now it will be midnight. What time was it two hours ago? (just the hour)',a:['7','7pm','700','700pm'],h:'Midnight minus 5 hours.'},
+ {q:'A carved stone reads XL + IX. Enter the answer as a number.',a:['49'],h:'XL = 40.'},
+ {q:'What can travel around the world while staying in a corner?',a:['stamp','astamp','postagestamp'],h:'Look at an envelope.'},
+ {q:'Forward I am heavy, backward I am not. What am I?',a:['ton'],h:'Reverse it: N-O-T.'},
+ {q:'The lift panel shows 1, 1, 2, 3, 5, 8, ? — which floor next?',a:['13'],h:'Add the previous two.'},
+];
+const PROMPTS = ['sun','house','fish','cat','rocket','pizza','guitar','umbrella','snowman','castle','bicycle','octopus','volcano','lighthouse','dragon','cactus','robot','hamburger','rainbow','ghost','spider','tree','car','crown'];
+
+function weekContent(code){
+  const r = rng(code+WK);
+  return { trivia: pick(TRIVIA, 8, r), puzzles: pick(PUZZLES, 3, r) };
+}
+const promptFor = (code, mid) => PROMPTS[hash(code+WK+mid) % PROMPTS.length];
+
+// ---------- storage backend ----------
+function setPath(o, path, v){ const k=path.split('/'); let x=o; for(let i=0;i<k.length-1;i++){ x=x[k[i]] ??= {}; } if(v===null) delete x[k.at(-1)]; else x[k.at(-1)]=v; }
+function getPath(o, path){ return path.split('/').reduce((x,k)=>x?.[k], o); }
+
+function demoStore(){
+  let root = LS.get('cp_demo') || {};
+  const subs = new Set();
+  const save = () => { LS.set('cp_demo', root); subs.forEach(f => f()); };
+  return {
+    demo:true,
+    async get(p){ return structuredClone(getPath(root,p) ?? null); },
+    async set(p,v){ setPath(root,p,structuredClone(v)); save(); },
+    async push(p,v){ setPath(root,p+'/'+Date.now().toString(36)+rid(4),structuredClone(v)); save(); },
+    sub(code, cb){ const f=()=>cb(structuredClone(root.crews?.[code]||null)); subs.add(f); f(); return () => subs.delete(f); },
+  };
+}
+async function fbStore(cfg){
+  const A = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js');
+  const D = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js');
+  const db = D.getDatabase(A.initializeApp(cfg));
+  const R = p => D.ref(db, p);
+  return {
+    demo:false,
+    async get(p){ return (await D.get(R(p))).val(); },
+    set:(p,v) => D.set(R(p),v),
+    push:(p,v) => D.push(R(p),v),
+    sub(code, cb){ return D.onValue(R('crews/'+code), s => cb(s.val())); },
+  };
+}
+
+// ---------- demo seed ----------
+function doodle(kind){
+  const c=document.createElement('canvas'); c.width=c.height=300; const g=c.getContext('2d');
+  g.fillStyle='#fff'; g.fillRect(0,0,300,300); g.lineWidth=6; g.lineCap='round'; g.lineJoin='round';
+  if(kind==='sun'){ g.fillStyle='#ffc929'; g.beginPath(); g.arc(150,150,55,0,7); g.fill(); g.strokeStyle='#ff8a1f'; for(let i=0;i<12;i++){ const a=i/12*6.283; g.beginPath(); g.moveTo(150+Math.cos(a)*75,150+Math.sin(a)*75); g.lineTo(150+Math.cos(a)*115,150+Math.sin(a)*115); g.stroke(); } }
+  if(kind==='house'){ g.strokeStyle='#14142b'; g.strokeRect(70,140,160,120); g.beginPath(); g.moveTo(55,145); g.lineTo(150,60); g.lineTo(245,145); g.stroke(); g.fillStyle='#ff5a4e'; g.fillRect(130,200,40,60); g.strokeRect(90,165,35,30); }
+  if(kind==='fish'){ g.fillStyle='#14a3a1'; g.beginPath(); g.ellipse(140,150,85,50,0,0,7); g.fill(); g.beginPath(); g.moveTo(215,150); g.lineTo(270,105); g.lineTo(270,195); g.closePath(); g.fill(); g.fillStyle='#fff'; g.beginPath(); g.arc(95,138,10,0,7); g.fill(); }
+  return c.toDataURL('image/jpeg',.7);
+}
+async function seedDemo(store){
+  if(await store.get('crews/DEMO42')) return;
+  const now=Date.now(), H=3600e3;
+  const m = {f1:['Mia',1],f2:['Jordan',2],f3:['Sam',3],f4:['Priya',5]};
+  const members={}; for(const [id,[name,c]] of Object.entries(m)) members[id]={name,color:COLORS[c],joined:now-90*24*H};
+  const lastWk='wk_prev';
+  await store.set('crews/DEMO42',{
+    name:'The Regulars', created:now-90*24*H, members,
+    scores:{[WK]:{trivia:{f1:{score:3120,correct:7},f2:{score:2480,correct:6},f3:{score:3550,correct:8}},escape:{f1:{score:1210,secs:230,hints:1},f4:{score:1335,secs:165,hints:0}}},
+            [lastWk]:{trivia:{f1:{score:2900},f2:{score:3300},f3:{score:2100},f4:{score:2700}},escape:{f2:{score:1100},f3:{score:1250},f4:{score:900}}}},
+    drawings:{[WK]:{f1:{prompt:'sun',img:doodle('sun'),at:now-20*H},f2:{prompt:'house',img:doodle('house'),at:now-9*H},f3:{prompt:'fish',img:doodle('fish'),at:now-4*H}}},
+    guesses:{[WK]:{f1:{f2:{guess:'sun',correct:true},f3:{guess:'sun',correct:true}},f2:{f1:{guess:'hut',correct:false},f4:{guess:'house',correct:true}}}},
+    feed:{
+      a1:{type:'sys',mid:'f3',text:'aced Trivia Sprint — 8/8 for 3,550 pts',at:now-30*H,r:{fire:{f1:true,f2:true}}},
+      a2:{type:'chat',mid:'f2',text:'Who wrote these escape room riddles, a sphinx??',at:now-22*H,r:{lol:{f4:true}}},
+      a3:{type:'sys',mid:'f4',text:'escaped the Lockbox in 2:45 with no hints — 1,335 pts',at:now-10*H,r:{clap:{f1:true,f3:true}}},
+      a4:{type:'chat',mid:'f1',text:'Jordan your house looks like a haunted shed 😂',at:now-6*H},
+    }
+  });
+}
+
+// ---------- app state ----------
+let store, crew=null, code=null, me=LS.get('cp_me'), tab='play', board='week', unsub=null;
+const meId = () => me?.id;
+
+function weekPoints(c, wk, mid){
+  const s=c?.scores?.[wk]||{}; let p=(s.trivia?.[mid]?.score||0)+(s.escape?.[mid]?.score||0);
+  const G=c?.guesses?.[wk]||{};
+  for(const [artist,gs] of Object.entries(G)) for(const [g,v] of Object.entries(gs)){ if(!v.correct) continue; if(g===mid) p+=300; if(artist===mid) p+=150; }
+  return p;
+}
+function allWeeks(c){ return [...new Set([...Object.keys(c?.scores||{}),...Object.keys(c?.guesses||{})])]; }
+function standings(c, mode){
+  const ms=Object.entries(c?.members||{});
+  const wks = mode==='week' ? [WK] : allWeeks(c);
+  return ms.map(([id,m]) => ({id, ...m, pts: wks.reduce((t,w)=>t+weekPoints(c,w,id),0)})).sort((a,b)=>b.pts-a.pts);
+}
+const fmt = n => n.toLocaleString();
+const av = (m) => `<div class="av" style="background:${esc(m?.color||'#888')}">${esc((m?.name||'?')[0].toUpperCase())}</div>`;
+const ago = t => { const m=Math.round((Date.now()-t)/6e4); return m<1?'just now':m<60?m+'m ago':m<1440?Math.round(m/60)+'h ago':Math.round(m/1440)+'d ago'; };
+
+// ---------- onboarding ----------
+function renderJoin(err=''){
+  $('#app').innerHTML = `${store.demo?'<div class="demo">Demo mode: everything is saved on this device. A sample crew is ready to try with code DEMO42.</div>':''}
+  <div class="hero"><div class="wrap" style="padding-block:40px">
+    <p class="logo">Crew<b>play</b></p>
+    <h1>A new round of games for your crew every week.</h1>
+    <p class="sub">Trivia, escape rooms and draw-and-guess. Play anytime this week, then compare scores and trash-talk in the chat.</p>
+    <div class="card" style="margin-top:22px">
+      <label class="muted" for="nm">Your name</label>
+      <input type="text" id="nm" maxlength="20" value="${esc(me?.name||'')}" placeholder="e.g. Eric">
+      <p class="muted" style="margin:14px 0 6px">Join a crew with its code</p>
+      <div class="send" style="margin:0"><input type="text" id="cd" maxlength="8" placeholder="DEMO42" style="text-transform:uppercase"><button class="btn" id="jn">Join</button></div>
+      <p class="muted" style="margin:14px 0 6px">…or start a new one</p>
+      <div class="send" style="margin:0"><input type="text" id="cn" maxlength="28" placeholder="Crew name"><button class="btn alt" id="mk">Create</button></div>
+      <p id="er" style="color:var(--coral);margin:10px 0 0;font-weight:700">${esc(err)}</p>
+    </div>
+  </div></div>`;
+  $('#jn').onclick = () => join($('#cd').value.trim().toUpperCase());
+  $('#mk').onclick = create;
+}
+function nameOk(){ const n=$('#nm').value.trim(); if(!n){ $('#er').textContent='Add your name first.'; return null; } return n; }
+async function join(c){
+  const n=nameOk(); if(!n) return; if(!c){ $('#er').textContent='Enter a crew code.'; return; }
+  const ex = await store.get('crews/'+c); if(!ex){ $('#er').textContent='No crew found with that code.'; return; }
+  let id = me?.crew===c ? me.id : null;
+  if(!id){ const found=Object.entries(ex.members||{}).find(([,m])=>m.name.toLowerCase()===n.toLowerCase()); id = found?found[0]:rid(); }
+  const used = Object.values(ex.members||{}).map(m=>m.color);
+  const mem = ex.members?.[id] || {name:n, color:COLORS.find(x=>!used.includes(x))||COLORS[Object.keys(ex.members||{}).length%8], joined:Date.now()};
+  mem.name=n; await store.set(`crews/${c}/members/${id}`, mem);
+  if(!ex.members?.[id]) await store.push(`crews/${c}/feed`, {type:'sys',mid:id,text:'joined the crew',at:Date.now()});
+  me={id,name:n,crew:c}; LS.set('cp_me',me); open(c);
+}
+async function create(){
+  const n=nameOk(); if(!n) return; const cn=$('#cn').value.trim()||`${n}'s crew`;
+  let c; do{ c=rid(6).toUpperCase(); } while(await store.get('crews/'+c));
+  const id=rid();
+  await store.set('crews/'+c,{name:cn,created:Date.now(),members:{[id]:{name:n,color:COLORS[0],joined:Date.now()}},feed:{a0:{type:'sys',mid:id,text:'started the crew',at:Date.now()}}});
+  me={id,name:n,crew:c}; LS.set('cp_me',me); open(c);
+}
+function open(c){ code=c; unsub?.(); unsub = store.sub(c, v => { crew=v; if(!crew){ renderJoin('That crew no longer exists.'); return; } render(); }); }
+
+// ---------- home ----------
+const ICON = {
+  trivia:'<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="20" fill="#fff" opacity=".25"/><text x="24" y="33" text-anchor="middle" font-size="26" font-weight="800" fill="#fff" font-family="Rubik">?</text></svg>',
+  escape:'<svg viewBox="0 0 48 48"><rect x="10" y="20" width="28" height="22" rx="5" fill="#fff" opacity=".9"/><path d="M16 20v-5a8 8 0 0 1 16 0v5" stroke="#fff" stroke-width="4" fill="none"/><circle cx="24" cy="30" r="3" fill="#14a3a1"/></svg>',
+  draw:'<svg viewBox="0 0 48 48"><path d="M8 40l4-12L32 8l8 8-20 20z" fill="#14142b"/><path d="M8 40l4-12 8 8z" fill="#ff5a4e"/></svg>',
+};
+function gameStatus(){
+  const s=crew.scores?.[WK]||{}, id=meId();
+  const t=s.trivia?.[id], e=s.escape?.[id], d=crew.drawings?.[WK]?.[id];
+  const toGuess = Object.keys(crew.drawings?.[WK]||{}).filter(a=>a!==id && !crew.guesses?.[WK]?.[a]?.[id]).length;
+  return {
+    trivia: t?`Done · ${fmt(t.score)} pts`:'8 questions · ~3 min',
+    escape: e?`Escaped · ${fmt(e.score)} pts`:'3 locks · beat the clock',
+    draw: !d?'Draw yours · guess theirs': toGuess?`${toGuess} drawing${toGuess>1?'s':''} to guess`:'All caught up',
+  };
+}
+function render(){
+  if(!crew.members?.[meId()]){ renderJoin(); return; }
+  const st=gameStatus(), lb=standings(crew,board), mine=lb.findIndex(x=>x.id===meId())+1;
+  $('#app').innerHTML = `${store.demo?'<div class="demo">Demo mode: saved on this device only. Add a Firebase config to play with friends.</div>':''}
+  <header><div class="wrap">
+    <div class="top"><span class="logo">Crew<b>play</b></span><button class="pill" id="inv">Invite · ${esc(code)}</button></div>
+    <h1>${esc(crew.name)}</h1>
+    <p class="sub">Week of ${esc(WK_LABEL)} · you're ${mine?ordinal(mine):'–'} of ${lb.length} with ${fmt(lb[mine-1]?.pts||0)} pts</p>
+  </div></header>
+  <div class="wrap">
+    <div class="tiles">
+      <button class="tile t1" data-g="trivia">${ICON.trivia}<div><h3>Trivia Sprint</h3><p>Fast answers score more</p></div><span class="st">${esc(st.trivia)}</span></button>
+      <button class="tile t2" data-g="escape">${ICON.escape}<div><h3>The Lockbox</h3><p>Mini escape room</p></div><span class="st">${esc(st.escape)}</span></button>
+      <button class="tile t3" data-g="draw">${ICON.draw}<div><h3>Sketch &amp; Guess</h3><p>Gartic-style, async</p></div><span class="st">${esc(st.draw)}</span></button>
+    </div>
+    <div class="tabs"><button data-t="play" class="${tab==='play'?'on':''}">Leaderboard</button><button data-t="chat" class="${tab==='chat'?'on':''}">Chat</button></div>
+    <div id="tb">${tab==='play'?boardHTML(lb):chatHTML()}</div>
+    <p class="muted center" style="padding:24px 0">New games every Monday · ${esc(APP)}</p>
+  </div>`;
+  document.querySelectorAll('.tile').forEach(b => b.onclick = () => ({trivia:playTrivia,escape:playEscape,draw:drawHub})[b.dataset.g]());
+  document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { tab=b.dataset.t; render(); });
+  $('#inv').onclick = invite;
+  if(tab==='play'){ document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{ board=b.dataset.b; render(); }); $('#shr').onclick=shareResults; }
+  else bindChat();
+}
+const ordinal = n => { const s=['th','st','nd','rd'], v=n%100; return n+(s[(v-20)%10]||s[v]||s[0]); };
+function boardHTML(lb){
+  return `<div class="card lb">
+    <div class="row" style="justify-content:space-between;flex-wrap:wrap"><div class="seg"><button data-b="week" class="${board==='week'?'on':''}">This week</button><button data-b="season" class="${board==='season'?'on':''}">Season</button></div><button class="btn alt" id="shr" style="min-height:38px;padding:6px 14px">Share to group chat</button></div>
+    ${lb.map((m,i)=>`<div class="row"><span class="rank">${i+1}</span>${av(m)}<span class="n">${esc(m.name)}${m.id===meId()?' <span class="muted">(you)</span>':''}</span><span class="p">${fmt(m.pts)}</span></div>`).join('')}
+    <p class="muted" style="margin:10px 0 0">Trivia and Lockbox scores count once each week. Sketch &amp; Guess: +300 for each drawing you guess, +150 each time someone guesses yours.</p>
+  </div>`;
+}
+const RX = {fire:'🔥',lol:'😂',clap:'👏'};
+function chatHTML(){
+  const items = Object.entries(crew.feed||{}).sort((a,b)=>a[1].at-b[1].at).slice(-80);
+  return `<div class="card"><div class="feed" id="fd">${items.map(([k,f])=>{ const m=crew.members?.[f.mid]; return `<div class="msg ${f.type==='sys'?'sys':''}">${av(m)}<div class="b"><b>${esc(m?.name||'Someone')}</b> ${f.type==='sys'?esc(f.text):''} <small>${ago(f.at)}</small>${f.type!=='sys'?`<div>${esc(f.text)}</div>`:''}
+    <div class="rx">${Object.entries(RX).map(([rk,e])=>{ const r=f.r?.[rk]||{}; const n=Object.keys(r).length; return `<button data-k="${esc(k)}" data-r="${rk}" class="${r[meId()]?'me':''}" aria-label="react">${e}${n?' '+n:''}</button>`; }).join('')}</div></div></div>`; }).join('') || '<p class="muted">No messages yet.</p>'}</div>
+  <form class="send" id="sf"><input type="text" id="mt" maxlength="300" placeholder="Say something…" autocomplete="off"><button class="btn">Send</button></form></div>`;
+}
+function bindChat(){
+  const fd=$('#fd'); if(fd) fd.scrollTop=fd.scrollHeight;
+  $('#sf').onsubmit = e => { e.preventDefault(); const t=$('#mt').value.trim(); if(!t) return; store.push(`crews/${code}/feed`,{type:'chat',mid:meId(),text:t,at:Date.now()}); };
+  document.querySelectorAll('.rx button').forEach(b => b.onclick = () => { const p=`crews/${code}/feed/${b.dataset.k}/r/${b.dataset.r}/${meId()}`; store.set(p, b.classList.contains('me')?null:true); });
+}
+function sysPost(text){ return store.push(`crews/${code}/feed`,{type:'sys',mid:meId(),text,at:Date.now()}); }
+
+// ---------- overlay helpers ----------
+function ov(html){ $('#ovb').innerHTML=html; $('#ov').classList.add('show'); $('#ov').scrollTop=0; const x=$('#ovx'); if(x) x.onclick=closeOv; }
+function closeOv(){ clearInterval(timer); $('#ov').classList.remove('show'); render(); }
+const head = (t) => `<div class="ovh"><b>${esc(t)}</b><button class="btn alt" id="ovx" style="min-height:40px;padding:6px 14px">Close</button></div>`;
+let timer=null;
+function resultScreen(title, score, line){
+  ov(`${head(title)}<div class="center" style="padding:30px 0"><p class="muted">Your score</p><p class="big">${fmt(score)}</p><p>${esc(line)}</p><button class="btn" id="bk">Back to the crew</button></div>`);
+  $('#bk').onclick=closeOv;
+}
+
+// ---------- Trivia Sprint ----------
+function playTrivia(){
+  const done=crew.scores?.[WK]?.trivia?.[meId()]; if(done) return resultScreen('Trivia Sprint',done.score,`You got ${done.correct}/8 this week. New questions on Monday.`);
+  const qs = weekContent(code).trivia.map(([q,opts]) => { const r=rng(q+meId()); return {q, right:opts[0], opts:pick(opts,4,r)}; });
+  let i=0, score=0, correct=0;
+  const next = () => {
+    if(i>=qs.length) return finish();
+    const Q=qs[i], T=20; let left=T, locked=false;
+    ov(`${head('Trivia Sprint')}<div class="row" style="justify-content:space-between"><span class="lock">Question ${i+1} of ${qs.length}</span><span class="lock">${fmt(score)} pts</span></div>
+      <div class="bar" style="margin-top:8px"><i id="tb2" style="width:100%"></i></div><p class="q">${esc(Q.q)}</p>
+      ${Q.opts.map((o,k)=>`<button class="opt" data-k="${k}">${esc(o)}</button>`).join('')}`);
+    const answer = (k) => {
+      if(locked) return; locked=true; clearInterval(timer);
+      const btns=[...document.querySelectorAll('.opt')];
+      btns.forEach(b=>{ if(Q.opts[b.dataset.k]===Q.right) b.classList.add('ok'); });
+      if(k!=null && Q.opts[k]===Q.right){ correct++; score+=200+Math.round(left*15); } else if(k!=null) btns[k].classList.add('no');
+      setTimeout(()=>{ i++; next(); }, 1100);
+    };
+    document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>answer(+b.dataset.k));
+    timer=setInterval(()=>{ left-=.25; const el=$('#tb2'); if(el) el.style.width=Math.max(0,left/T*100)+'%'; if(left<=0) answer(null); },250);
+  };
+  const finish = async () => {
+    await store.set(`crews/${code}/scores/${WK}/trivia/${meId()}`,{score,correct,at:Date.now()});
+    await sysPost(`finished Trivia Sprint — ${correct}/8 for ${fmt(score)} pts`);
+    resultScreen('Trivia Sprint',score,`${correct}/8 correct. Faster answers earn bonus points.`);
+  };
+  next();
+}
+
+// ---------- The Lockbox ----------
+function playEscape(){
+  const done=crew.scores?.[WK]?.escape?.[meId()]; if(done) return resultScreen('The Lockbox',done.score,`You escaped in ${mmss(done.secs)} with ${done.hints} hint${done.hints===1?'':'s'}.`);
+  const P=weekContent(code).puzzles; let i=0, hints=0, start=Date.now(), shown=false;
+  const draw = () => {
+    shown=false;
+    ov(`${head('The Lockbox')}<div class="row" style="justify-content:space-between"><span class="lock">Lock ${i+1} of 3</span><span class="lock" id="clk">0:00</span></div>
+      <p class="q">${esc(P[i].q)}</p>
+      <form id="ef" class="send"><input type="text" id="ea" autocomplete="off" placeholder="Your answer"><button class="btn">Unlock</button></form>
+      <p id="hn" class="muted"></p><button class="btn alt" id="hb">Hint (+60s)</button>`);
+    $('#ea').focus();
+    $('#hb').onclick = () => { if(shown) return; shown=true; hints++; $('#hn').textContent='Hint: '+P[i].h; $('#hb').disabled=true; };
+    $('#ef').onsubmit = e => { e.preventDefault(); const v=norm($('#ea').value);
+      if(P[i].a.some(a=>norm(a)===v)){ i++; i<3?draw():finish(); }
+      else { const f=$('#ef'); f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake'); $('#ea').select(); } };
+  };
+  clearInterval(timer); timer=setInterval(()=>{ const el=$('#clk'); if(el) el.textContent=mmss((Date.now()-start)/1000+hints*60); },500);
+  const finish = async () => {
+    clearInterval(timer); const secs=Math.round((Date.now()-start)/1000); const total=secs+hints*60;
+    const score=Math.max(100, 1500-total);
+    await store.set(`crews/${code}/scores/${WK}/escape/${meId()}`,{score,secs,hints,at:Date.now()});
+    await sysPost(`escaped the Lockbox in ${mmss(secs)}${hints?` with ${hints} hint${hints>1?'s':''}`:' with no hints'} — ${fmt(score)} pts`);
+    resultScreen('The Lockbox',score,`Escaped in ${mmss(secs)}. Each hint adds 60 seconds.`);
+  };
+  draw();
+}
+const mmss = s => `${Math.floor(s/60)}:${pad(Math.floor(s%60))}`;
+
+// ---------- Sketch & Guess ----------
+function drawHub(){
+  const id=meId(), D=crew.drawings?.[WK]||{}, G=crew.guesses?.[WK]||{};
+  const others = Object.entries(D).filter(([a])=>a!==id);
+  const mine=D[id];
+  const myHits = Object.values(G[id]||{}).filter(v=>v.correct).length;
+  ov(`${head('Sketch & Guess')}
+    <div class="card">${mine?`<div class="row"><img src="${esc(mine.img)}" alt="Your drawing" style="width:90px;border-radius:10px"><div><b>You drew: ${esc(mine.prompt)}</b><p class="muted" style="margin:2px 0 0">${myHits} correct guess${myHits===1?'':'es'} so far</p></div></div>`
+      :`<b>Your secret word is ready.</b><p class="muted">Draw it so your crew can guess. No letters allowed.</p><button class="btn" id="go">Start drawing</button>`}</div>
+    <h3>Guess your crew's drawings</h3>
+    ${others.length?`<div class="grid">${others.map(([a,d])=>{ const g=G[a]?.[id]; const m=crew.members?.[a]; return `<button class="dr" data-a="${esc(a)}" ${g?'disabled':''}><img src="${esc(d.img)}" alt="Drawing by ${esc(m?.name)}"><small>${esc(m?.name||'Someone')} · ${g?(g.correct?'✓ '+esc(d.prompt):'✗ it was '+esc(d.prompt)):'tap to guess'}</small></button>`; }).join('')}</div>`:'<p class="muted">Nobody has drawn yet this week.</p>'}`);
+  const go=$('#go'); if(go) go.onclick=drawPad;
+  document.querySelectorAll('.dr:not([disabled])').forEach(b=>b.onclick=()=>guess(b.dataset.a));
+}
+function guess(a){
+  const d=crew.drawings[WK][a], m=crew.members?.[a];
+  ov(`${head('Guess the drawing')}<p class="muted">By ${esc(m?.name||'Someone')} · one guess only</p><img src="${esc(d.img)}" alt="drawing" style="width:100%;max-width:420px;border-radius:14px;border:2px solid var(--line)">
+    <form id="gf" class="send"><input type="text" id="ga" autocomplete="off" placeholder="What is it?"><button class="btn">Guess</button></form>`);
+  $('#ga').focus();
+  $('#gf').onsubmit = async e => { e.preventDefault(); const v=$('#ga').value.trim(); if(!v) return;
+    const ok = norm(v)===norm(d.prompt) || norm(v).includes(norm(d.prompt));
+    await store.set(`crews/${code}/guesses/${WK}/${a}/${meId()}`,{guess:v,correct:ok,at:Date.now()});
+    ov(`${head('Guess the drawing')}<div class="center" style="padding:30px 0"><p class="big">${ok?'Nailed it':'Not quite'}</p><p>It was <b>${esc(d.prompt)}</b>. ${ok?'+300 for you, +150 for '+esc(m?.name||'them')+'.':''}</p><button class="btn" id="bk">Keep guessing</button></div>`);
+    $('#bk').onclick=drawHub; };
+}
+function drawPad(){
+  const word=promptFor(code,meId()); const cols=['#14142b','#ff5a4e','#2340ff','#14a3a1','#ffc929','#8a5a2b'];
+  ov(`${head('Sketch & Guess')}<p>Draw: <b style="font-size:22px">${esc(word)}</b></p><canvas id="cv" width="600" height="600"></canvas>
+    <div class="tools">${cols.map((c,k)=>`<button class="sw ${k?'':'on'}" data-c="${c}" style="background:${c}" aria-label="colour"></button>`).join('')}
+    <button class="btn alt" id="sz">Thick</button><button class="btn alt" id="un">Undo</button><button class="btn alt" id="cl">Clear</button></div>
+    <button class="btn" id="sb">Submit drawing</button>`);
+  const cv=$('#cv'), g=cv.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,600,600); g.lineCap=g.lineJoin='round';
+  let col=cols[0], w=8, down=false, hist=[], drew=false;
+  const pt = e => { const r=cv.getBoundingClientRect(); return [(e.clientX-r.left)*600/r.width,(e.clientY-r.top)*600/r.height]; };
+  cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); hist.push(g.getImageData(0,0,600,600)); if(hist.length>25) hist.shift(); down=true; drew=true; const [x,y]=pt(e); g.strokeStyle=col; g.lineWidth=w; g.beginPath(); g.moveTo(x,y); g.lineTo(x+.1,y); g.stroke(); };
+  cv.onpointermove = e => { if(!down) return; const [x,y]=pt(e); g.lineTo(x,y); g.stroke(); };
+  cv.onpointerup = cv.onpointercancel = () => { down=false; };
+  document.querySelectorAll('.sw').forEach(b=>b.onclick=()=>{ document.querySelectorAll('.sw').forEach(x=>x.classList.remove('on')); b.classList.add('on'); col=b.dataset.c; });
+  $('#sz').onclick = () => { w = w===8?22:8; $('#sz').textContent = w===8?'Thick':'Thin'; };
+  $('#un').onclick = () => { const h=hist.pop(); if(h) g.putImageData(h,0,0); };
+  $('#cl').onclick = () => { hist.push(g.getImageData(0,0,600,600)); g.fillStyle='#fff'; g.fillRect(0,0,600,600); };
+  $('#sb').onclick = async () => {
+    if(!drew) return;
+    const s=document.createElement('canvas'); s.width=s.height=300; s.getContext('2d').drawImage(cv,0,0,300,300);
+    await store.set(`crews/${code}/drawings/${WK}/${meId()}`,{prompt:word,img:s.toDataURL('image/jpeg',.7),at:Date.now()});
+    await sysPost('posted a drawing — go guess it');
+    drawHub();
+  };
+}
+
+// ---------- sharing ----------
+function shareText(){
+  const lb=standings(crew,board);
+  return `${crew.name} · ${APP} ${board==='week'?'week of '+WK_LABEL:'season'}\n` + lb.slice(0,5).map((m,i)=>`${i+1}. ${m.name} — ${fmt(m.pts)}`).join('\n') + `\n\nPlay this week's games: crew code ${code}`;
+}
+function shareSheet(title, text){
+  ov(`${head(title)}<div class="card"><pre style="white-space:pre-wrap;margin:0;font:15px/1.5 Rubik,sans-serif">${esc(text)}</pre></div>
+    <div class="row" style="flex-wrap:wrap"><a class="btn" style="text-decoration:none" href="https://wa.me/?text=${encodeURIComponent(text)}" target="_blank" rel="noopener">Open in WhatsApp</a><button class="btn alt" id="cp">Copy text</button></div><p class="muted" id="cpm"></p>`);
+  $('#cp').onclick = async () => { try{ await navigator.clipboard.writeText(text); $('#cpm').textContent='Copied.'; }catch{ $('#cpm').textContent='Copy blocked here — select the text above instead.'; } };
+}
+const shareResults = () => shareSheet('Share standings', shareText());
+const invite = () => shareSheet('Invite your crew', `Join ${crew.name} on ${APP} — new trivia, escape rooms and drawing games every week.\nCrew code: ${code}\n${location.href.split('#')[0]}`);
+
+// ---------- boot ----------
+(async () => {
+  try{ store = FIREBASE_CONFIG ? await fbStore(FIREBASE_CONFIG) : demoStore(); }
+  catch(e){ store = demoStore(); }
+  if(store.demo) await seedDemo(store);
+  if(me?.crew && await store.get('crews/'+me.crew)) open(me.crew); else renderJoin();
+})();
+}
+</script>
+</body>
+</html>
