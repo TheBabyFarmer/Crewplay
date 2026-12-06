@@ -78,7 +78,10 @@ async function create(){
   const n=nameOk(); if(!n) return; const cn=$('#cn').value.trim()||`${n}'s crew`;
   const id=store.uid(), now=Date.now();
   const data = {name:cn,created:now,members:{[id]:{name:n,color:COLORS[0],joined:now}},feed:{a0:{type:'sys',mid:id,text:'started the crew',at:now}}};
-  let c; do{ c=rid(6).toUpperCase(); } while(!await store.createCrew(c, data));
+  // A refused write usually means the code is taken, so try a few fresh codes, then give up.
+  let c, tries=0;
+  do{ if(++tries>5){ $('#er').textContent="Couldn't create the crew. Try again in a moment."; return; } c=rid(6).toUpperCase(); }
+  while(!await store.createCrew(c, data));
   me={id,name:n,crew:c}; LS.set('cp_me',me); open(c);
 }
 function open(c){ code=c; unsub?.(); unsub = store.sub(c, v => { crew=v; if(!crew){ renderJoin('That crew no longer exists.'); return; } render(); }); }

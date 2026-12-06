@@ -41,7 +41,9 @@ The emulator needs Java. `firebase-tools` runs through `npx`, so it isn't instal
 ### Settings and config
 | File | What it does |
 |---|---|
-| `.env.example` | Template for your Firebase settings. Copy it to `.env.local` and fill it in. |
+| `.env.production` | The live Firebase project's settings, used by every Netlify build. Not secret. |
+| `.env.example` | Template for pointing your own dev server at a Firebase project (copy to `.env.local`). |
+| `.firebaserc` | Tells the Firebase tools which project is ours (`crewplay-2213d`). |
 | `.env.emulator` | Settings that point the app at the local emulator (used by `npm run dev:emulator`). |
 | `netlify.toml` | Netlify build settings: build command, output folder, Node version and caching. |
 | `package.json` | Project name, scripts and dependencies. |
@@ -66,18 +68,18 @@ The emulator needs Java. `firebase-tools` runs through `npx`, so it isn't instal
 1. Go to [console.firebase.google.com](https://console.firebase.google.com) and create a project.
 2. Go to **Build → Authentication → Sign-in method**, then turn on **Anonymous**.
 3. Go to **Build → Realtime Database**, create a database and start it in **locked mode**.
-4. Go to **Project settings → Your apps**, add a **Web app** and copy the config values into `.env.local` (see `.env.example`).
-5. Run `npx firebase-tools@15 login`, then `npm run deploy:rules -- --project <your-project-id>`.
+4. Go to **Project settings → Your apps**, add a **Web app** and copy the config values into `.env.production`.
+5. Publish the rules: paste `database.rules.json` into **Realtime Database → Rules** and click **Publish**, or run `npx firebase-tools@15 login`, then `npm run deploy:rules`.
+
+Done for project `crewplay-2213d` (Realtime Database in Singapore).
 
 The web config values aren't secret, because every browser receives them. The rules file is what protects the data.
 
 ### 2. Netlify (once)
 1. In Netlify, go to **Add new project → Import from Git**, then pick this GitHub repo.
 2. Build settings come from `netlify.toml`, so leave the defaults.
-3. Go to **Project configuration → Environment variables** and add the five `VITE_FIREBASE_*` values for **all deploy contexts**.
+3. No environment variables are needed: the Firebase settings are in `.env.production`.
 4. Deploy Previews are on by default: every pull request gets its own preview link.
-
-Without those variables, a deploy runs in demo mode, where data is saved on each person's own device only.
 
 ## Known limits (v1)
 - **Your player is tied to this browser.** If you clear site data or switch phones, you come back as a new player.
