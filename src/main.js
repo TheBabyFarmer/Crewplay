@@ -62,13 +62,14 @@ async function join(c){
   const n=nameOk(); if(!n) return; if(!c){ $('#er').textContent='Enter a crew code.'; return; }
   const id=store.uid();
   // Already a member (e.g. rejoining)? Then we can read the crew straight away.
-  let ex = await store.get('crews/'+c), isNew = !ex?.members?.[id];
+  // Only the member list is read here, not the whole crew (which holds all the drawings).
+  let ms = await store.get(`crews/${c}/members`), isNew = !ms?.[id];
   if(isNew){
     if(!await store.joinCrew(c, {name:n, color:COLORS[0], joined:Date.now()})){ $('#er').textContent='No crew found with that code.'; return; }
-    ex = await store.get('crews/'+c);
+    ms = await store.get(`crews/${c}/members`);
   }
-  const others = Object.entries(ex.members||{}).filter(([k])=>k!==id).map(([,m])=>m.color);
-  const mem = {...ex.members[id], name:n};
+  const others = Object.entries(ms||{}).filter(([k])=>k!==id).map(([,m])=>m.color);
+  const mem = {...ms[id], name:n};
   if(isNew) mem.color = COLORS.find(x=>!others.includes(x)) || COLORS[others.length%8];
   await store.set(`crews/${c}/members/${id}`, mem);
   if(isNew) await store.push(`crews/${c}/feed`, {type:'sys',mid:id,text:'joined the crew',at:Date.now()});

@@ -11,7 +11,8 @@ Built with **Vite** (build tool), **Firebase** (anonymous sign-in + Realtime Dat
 | Install | `npm install` |
 | Demo mode (no backend, saved in this browser) | `npm run dev` |
 | Against a local fake Firebase | `npm run emulators` in one terminal, `npm run dev:emulator` in another |
-| Test the database rules | `npm run test:rules` |
+| Quick tests (no emulator) | `npm test` |
+| Database rules + data loading tests (starts the emulator) | `npm run test:emulator` |
 | Production build | `npm run build` |
 | Publish database rules to the real project | `npm run deploy:rules` |
 
@@ -26,9 +27,9 @@ The emulator needs Java. `firebase-tools` runs through `npx`, so it isn't instal
 | `src/main.js` | The app itself: join or create a crew, the home screen (game tiles, leaderboard, chat) and all three games. |
 | `src/style.css` | All the styling: colours, layout, tiles, chat, game screens. |
 | `src/content.js` | The trivia questions, escape-room puzzles and drawing words. It picks each crew's set for the week, and everyone in the crew gets the same set. |
-| `src/week.js` | Works out the current game week (weeks start Monday) and its label. |
+| `src/week.js` | Works out the current game week. A new week opens **Monday 6am Townsville time (AEST)** for every player, wherever they are. |
 | `src/util.js` | Small shared helpers: escaping text, seeded randomness, number and time formatting. |
-| `src/store/firebase.js` | Live mode. It signs the player in anonymously, then reads and writes the Firebase database. |
+| `src/store/firebase.js` | Live mode. It signs the player in anonymously, reads and writes the Firebase database, and decides what each phone downloads (see *Keeping it fast* below). |
 | `src/store/demo.js` | Demo mode. It acts like the database but saves everything in this browser, and seeds the sample crew `DEMO42`. |
 
 ### Firebase
@@ -37,6 +38,8 @@ The emulator needs Java. `firebase-tools` runs through `npx`, so it isn't instal
 | `database.rules.json` | **The security.** It decides who can read and write what. Only members can see a crew, and you can only write your own scores, drawing, guesses, messages and reactions. Each game is one go per week. |
 | `firebase.json` | Tells the Firebase tools where the rules are and which ports the local emulator uses. |
 | `tests/rules.test.js` | Automated checks that the rules let the right things through and block the rest. |
+| `tests/sync.test.js` | Automated checks that opening a crew downloads only this week's drawings and the latest chat. |
+| `tests/week.test.js` | Automated checks that the week flips at exactly Monday 6am Townsville time. |
 
 ### Settings and config
 | File | What it does |
@@ -81,8 +84,16 @@ The web config values aren't secret, because every browser receives them. The ru
 3. No environment variables are needed: the Firebase settings are in `.env.production`.
 4. Deploy Previews are on by default: every pull request gets its own preview link.
 
+## Keeping it fast (read this before adding a game)
+When someone opens the app, their phone downloads the crew's data once, then only receives changes. To stop that first download growing forever, `src/store/firebase.js` sorts the crew's data into three groups:
+- **Synced in full:** small things that matter all-time (`members`, `scores`, `guesses`). Season totals come from these.
+- **This week only (`WEEKLY`):** big things like drawings. Old weeks stay saved but aren't downloaded.
+- **Chat:** only the latest 80 messages.
+
+**Adding a new game:** save its data per week, as `<game>/<week>/...`, the same as `drawings`. If that data is big (pictures, boards, long lists), add the game's name to `WEEKLY`. Save its points under `scores/<week>/<game>/<player>`, so the Season leaderboard counts them without downloading old game data.
+
 ## Known limits (v1)
 - **Your player is tied to this browser.** If you clear site data or switch phones, you come back as a new player.
 - **Deploy Previews share the live database.** Test crews made in a preview are real crews.
-- **The week flips at Monday midnight in each player's own timezone.** A crew spread across timezones can briefly split across two weeks.
+- **The week changes when the app is next opened.** If someone leaves it open past Monday 6am, they see last week's games until they reload.
 - **Scores are worked out in the browser.** The rules cap them, but a determined friend could still fake one.
