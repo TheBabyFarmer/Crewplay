@@ -24,12 +24,13 @@ The emulator needs Java. `firebase-tools` runs through `npx`, so it isn't instal
 | File | What it does |
 |---|---|
 | `index.html` | The page shell. It loads the app and holds the "Loading…" screen and the empty game overlay. |
-| `src/main.js` | The app itself: join or create a crew, the home screen (game tiles, leaderboard, chat) and all three games. |
+| `src/main.js` | The app itself: sign-in, profile, joining or creating a crew, the home screen (game tiles, leaderboard, chat) and all three games. |
 | `src/style.css` | All the styling: colours, layout, tiles, chat, game screens. |
 | `src/content.js` | The trivia questions, escape-room puzzles and drawing words. It picks each crew's set for the week, and everyone in the crew gets the same set. |
-| `src/week.js` | Works out the current game week. A new week opens **Monday 6am Townsville time (AEST)** for every player, wherever they are. |
-| `src/util.js` | Small shared helpers: escaping text, seeded randomness, number and time formatting. |
-| `src/store/firebase.js` | Live mode. It signs the player in anonymously, reads and writes the Firebase database, and decides what each phone downloads (see *Keeping it fast* below). |
+| `src/week.js` | Works out the current game week. A new week opens **Monday 6am on the crew's turf clock** for every member, wherever they are. |
+| `src/turfs.js` | The list of cities ("turfs") and their timezones. Townsville only for now. |
+| `src/util.js` | Small shared helpers: the 10 preset colours, reading hex/RGB colours, picking a readable letter colour, seeded randomness, formatting. |
+| `src/store/firebase.js` | Live mode. It handles sign-in (Google or email link), reads and writes the Firebase database, and decides what each phone downloads (see *Keeping it fast* below). |
 | `src/store/demo.js` | Demo mode. It acts like the database but saves everything in this browser, and seeds the sample crew `DEMO42`. |
 
 ### Firebase
@@ -39,7 +40,8 @@ The emulator needs Java. `firebase-tools` runs through `npx`, so it isn't instal
 | `firebase.json` | Tells the Firebase tools where the rules are and which ports the local emulator uses. |
 | `tests/rules.test.js` | Automated checks that the rules let the right things through and block the rest. |
 | `tests/sync.test.js` | Automated checks that opening a crew downloads only this week's drawings and the latest chat. |
-| `tests/week.test.js` | Automated checks that the week flips at exactly Monday 6am Townsville time. |
+| `tests/week.test.js` | Automated checks that the week flips at exactly Monday 6am on the turf's clock. |
+| `tests/color.test.js` | Automated checks that typed hex/RGB colours are understood and letters stay readable. |
 
 ### Settings and config
 | File | What it does |
@@ -69,7 +71,8 @@ The emulator needs Java. `firebase-tools` runs through `npx`, so it isn't instal
 
 ### 1. Firebase (once)
 1. Go to [console.firebase.google.com](https://console.firebase.google.com) and create a project.
-2. Go to **Build → Authentication → Sign-in method**, then turn on **Anonymous**.
+2. Go to **Security → Authentication → Sign-in method** and turn on **Google**, and **Email/Password** with **Email link (passwordless sign-in)** ticked. Leave **Anonymous** on too, so players from before accounts can upgrade.
+   Then go to **Settings → Authorized domains** and add `crewplay-tsv.netlify.app`. To test sign-in on a Deploy Preview, also add that preview's address (for example `deploy-preview-2--crewplay-tsv.netlify.app`).
 3. Go to **Build → Realtime Database**, create a database and start it in **locked mode**.
 4. Go to **Project settings → Your apps**, add a **Web app** and copy the config values into `.env.production`.
 5. Publish the rules: paste `database.rules.json` into **Realtime Database → Rules** and click **Publish**, or run `npx firebase-tools@15 login`, then `npm run deploy:rules`.
@@ -92,8 +95,16 @@ When someone opens the app, their phone downloads the crew's data once, then onl
 
 **Adding a new game:** save its data per week, as `<game>/<week>/...`, the same as `drawings`. If that data is big (pictures, boards, long lists), add the game's name to `WEEKLY`. Save its points under `scores/<week>/<game>/<player>`, so the Season leaderboard counts them without downloading old game data.
 
-## Known limits (v1)
-- **Your player is tied to this browser.** If you clear site data or switch phones, you come back as a new player.
+## Accounts, profiles and turfs
+- **Sign-in:** Google, or a one-tap link sent by email. Everyone has one profile, kept on Firebase, so switching phones loses nothing.
+- **Profile:** name, colour, home turf. Stored at `users/<player id>`, readable only by that player. Each crew keeps a copy of your name and colour, which the app updates when you change them.
+- **Turfs:** a crew belongs to one turf. Only players from that turf can join, and its games open Monday 6am on that turf's clock. Home turf and crew turf can't be changed once set, because that keeps city leaderboards fair.
+- **Adding a city:** add it to `src/turfs.js` and to the turf check in `database.rules.json` (`newData.val() === 'townsville'`).
+
+## Known limits
+- **One profile per account, not per person.** Someone can still make a second Google account.
+- **Turf is self-declared.** The app can't check where someone lives. The in-person events are the real check.
+- **No profile photos yet.** Just the letter in your colour. The profile has room to add photos later.
 - **Deploy Previews share the live database.** Test crews made in a preview are real crews.
 - **The week changes when the app is next opened.** If someone leaves it open past Monday 6am, they see last week's games until they reload.
-- **Scores are worked out in the browser.** The rules cap them, but a determined friend could still fake one.
+- **Scores are worked out on each phone.** The rules cap them and allow only the first score each week, but a determined player could still fake one. Before scores earn entry to live events, scoring should move to Firebase's servers (needs the Blaze plan).
