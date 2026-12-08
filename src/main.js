@@ -3,7 +3,8 @@
 // either Firebase (live) or localStorage (demo mode).
 import './style.css';
 import { $, esc, LS, rid, COLORS, norm, rng, pick, pad, fmt, mmss, ordinal, ago } from './util.js';
-import { WK, WK_LABEL } from './week.js';
+import { WK, WK_LABEL, TURF, setTurf } from './week.js';
+import { TURFS, DEFAULT_TURF } from './turfs.js';
 import { weekContent, promptFor } from './content.js';
 import { demoStore, seedDemo } from './store/demo.js';
 
@@ -122,7 +123,7 @@ function render(){
     </div>
     <div class="tabs"><button data-t="play" class="${tab==='play'?'on':''}">Leaderboard</button><button data-t="chat" class="${tab==='chat'?'on':''}">Chat</button></div>
     <div id="tb">${tab==='play'?boardHTML(lb):chatHTML()}</div>
-    <p class="muted center" style="padding:24px 0">New games every Monday 6am (Townsville time) · ${esc(APP)}</p>
+    <p class="muted center" style="padding:24px 0">New games every Monday 6am (${esc(TURFS[TURF].name)} time) · ${esc(APP)}</p>
   </div>`;
   document.querySelectorAll('.tile').forEach(b => b.onclick = () => ({trivia:playTrivia,escape:playEscape,draw:drawHub})[b.dataset.g]());
   document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { tab=b.dataset.t; render(); });
