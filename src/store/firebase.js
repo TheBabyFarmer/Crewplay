@@ -1,10 +1,15 @@
-// Live mode: signs the player in anonymously and talks to Firebase Realtime
-// Database. Each browser gets its own permanent player id (the Firebase uid);
+// Live mode: signs players in (Google or an emailed link) and talks to Firebase
+// Realtime Database. Each person has one permanent player id (the Firebase uid);
 // database.rules.json decides what that id may read and write.
 import { initializeApp } from 'firebase/app';
-import { getAuth, signInAnonymously, onAuthStateChanged, connectAuthEmulator } from 'firebase/auth';
+import {
+  getAuth, onAuthStateChanged, connectAuthEmulator, signOut, signInAnonymously,
+  GoogleAuthProvider, signInWithPopup, linkWithPopup, signInWithCredential,
+  sendSignInLinkToEmail, isSignInWithEmailLink, signInWithEmailLink, linkWithCredential, EmailAuthProvider,
+} from 'firebase/auth';
 import { getDatabase, ref, get, set, push, onValue, query, orderByKey, limitToLast, connectDatabaseEmulator } from 'firebase/database';
 import { WK } from '../week.js';
+import { LS } from '../util.js';
 
 // What each phone keeps in sync with the database:
 // - WHOLE: small parts, synced in full (all-time scores power the Season leaderboard).
@@ -26,14 +31,57 @@ export async function fbStore(cfg, { emulator = false, name } = {}){
     connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
     connectDatabaseEmulator(db, '127.0.0.1', 9000);
   }
-  // Reuse the saved anonymous player if this browser has one, else make one.
-  const user = await new Promise(res => { const off = onAuthStateChanged(auth, u => { off(); res(u); }); });
-  const uid = (user || (await signInAnonymously(auth)).user).uid;
+  // Wait for Firebase to restore whoever was signed in on this browser last time.
+  await new Promise(res => { const off = onAuthStateChanged(auth, () => { off(); res(); }); });
   const R = p => ref(db, p);
+  const uid = () => auth.currentUser?.uid;
+  const isAnon = () => !!auth.currentUser?.isAnonymous;
+  // Players from before sign-in existed have an "anonymous" id. Signing in upgrades
+  // that same id (linking), so their crews and scores come with them. If the Google
+  // account or email already has a Crewplay profile, we switch to that one instead.
+  const inUse = e => /credential-already-in-use|email-already-in-use|provider-already-linked/.test(e?.code || '');
 
   return {
     demo:false,
-    uid: () => uid,
+    auth,   // for tests only
+    uid,
+    // null = nobody signed in. `anonymous` = an old pre-sign-in player who still needs to sign in.
+    account: () => auth.currentUser && { uid: uid(), anonymous: isAnon(), email: auth.currentUser.email },
+
+    async signInGoogle(){
+      const provider = new GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: 'select_account' });
+      if(!isAnon()) return signInWithPopup(auth, provider);
+      try{ return await linkWithPopup(auth.currentUser, provider); }
+      catch(e){ if(!inUse(e)) throw e; return signInWithCredential(auth, GoogleAuthProvider.credentialFromError(e)); }
+    },
+    // Emails a one-tap sign-in link that comes back to this page.
+    async sendEmailLink(email){
+      await sendSignInLinkToEmail(auth, email, { url: location.origin + location.pathname, handleCodeInApp: true });
+      LS.set('cp_email', email);
+    },
+    // True when this page was opened from a sign-in email.
+    emailLinkPending: () => isSignInWithEmailLink(auth, location.href),
+    rememberedEmail: () => LS.get('cp_email'),
+    async finishEmailLink(email){
+      const href = location.href;
+      if(isAnon()){
+        try{ await linkWithCredential(auth.currentUser, EmailAuthProvider.credentialWithLink(email, href)); }
+        catch(e){ if(!inUse(e)) throw e; await signInWithEmailLink(auth, email, href); }
+      } else await signInWithEmailLink(auth, email, href);
+      LS.set('cp_email', null);
+    },
+    signOut: () => signOut(auth),
+    // Emulator only: make an old-style anonymous player, to test upgrading them.
+    testAnon: emulator ? () => signInAnonymously(auth) : undefined,
+    // Emulator only: sign in with a fake Google account (same upgrade rules as the real button).
+    testGoogle: emulator ? async sub => {
+      const cred = GoogleAuthProvider.credential(JSON.stringify({ sub, email:`${sub}@example.com`, email_verified:true }));
+      if(!isAnon()) return signInWithCredential(auth, cred);
+      try{ return await linkWithCredential(auth.currentUser, cred); }
+      catch(e){ if(!inUse(e)) throw e; return signInWithCredential(auth, cred); }
+    } : undefined,
+
     // Returns null if the data is missing OR this player isn't allowed to see it.
     async get(p){ try{ return (await get(R(p))).val(); }catch(e){ if(denied(e)) return null; throw e; } },
     set:(p,v) => set(R(p),v),
@@ -41,7 +89,7 @@ export async function fbStore(cfg, { emulator = false, name } = {}){
     // Writes the whole crew; false if the code is already taken.
     async createCrew(code, data){ try{ await set(R('crews/'+code), data); return true; }catch(e){ if(denied(e)) return false; throw e; } },
     // Adds this player to a crew; false if no crew has that code.
-    async joinCrew(code, member){ try{ await set(R(`crews/${code}/members/${uid}`), member); return true; }catch(e){ if(denied(e)) return false; throw e; } },
+    async joinCrew(code, member){ try{ await set(R(`crews/${code}/members/${uid()}`), member); return true; }catch(e){ if(denied(e)) return false; throw e; } },
     // Keeps the crew in sync, piece by piece, so opening the app stays fast as history grows.
     sub(code, cb){
       const parts = {}, loaded = new Set(), offs = [];

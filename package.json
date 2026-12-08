@@ -10,7 +10,7 @@
     "emulators": "npx -y firebase-tools@15 emulators:start --only auth,database --project demo-crewplay",
     "dev:emulator": "vite --mode emulator",
     "deploy:rules": "npx -y firebase-tools@15 deploy --only database",
-    "test": "node --test tests/week.test.js",
+    "test": "node --test tests/week.test.js tests/color.test.js",
     "test:emulator": "npx -y firebase-tools@15 emulators:exec --only auth,database --project demo-crewplay \"node --test --test-force-exit tests/rules.test.js tests/sync.test.js\""
   },
   "devDependencies": {

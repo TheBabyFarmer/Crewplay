@@ -3,6 +3,7 @@
 // Needs the emulator: run with npm run test:emulator
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
+import { signInWithCredential, GoogleAuthProvider } from 'firebase/auth';
 import { fbStore, FEED_LIMIT } from '../src/store/firebase.js';
 import { WK } from '../src/week.js';
 
@@ -19,8 +20,13 @@ const nextUpdate = (store, ok = () => true) => new Promise(res => {
 before(async () => {
   A = await fbStore(cfg, { emulator:true, name:'a' });
   B = await fbStore(cfg, { emulator:true, name:'b' });
+  for(const [s, n] of [[A,'A'],[B,'B']]){   // sign in with fake Google accounts and make profiles
+    const sub = n + Math.random().toString(36).slice(2);
+    await signInWithCredential(s.auth, GoogleAuthProvider.credential(JSON.stringify({ sub, email:`${sub}@example.com`, email_verified:true })));
+    await s.set(`users/${s.uid()}`, { name:n, color:'#2340ff', turf:'townsville', created:Date.now() });
+  }
   const uid = A.uid(), now = Date.now();
-  assert.ok(await A.createCrew(CODE, { name:'Sync test', created:now, members:{ [uid]:{ name:'A', color:'#2340ff', joined:now } } }));
+  assert.ok(await A.createCrew(CODE, { name:'Sync test', turf:'townsville', created:now, members:{ [uid]:{ name:'A', color:'#2340ff', joined:now } } }));
   await A.set(`crews/${CODE}/drawings/wk20200106/${uid}`, { prompt:'sun', img, at:1 });    // an old week
   await A.set(`crews/${CODE}/drawings/${WK}/${uid}`, { prompt:'fish', img, at:2 });         // this week
   await A.set(`crews/${CODE}/scores/wk20200106/trivia/${uid}`, { score:1000, correct:5, at:1 });

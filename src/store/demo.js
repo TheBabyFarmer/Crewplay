@@ -10,11 +10,14 @@ export function demoStore(){
   let root = LS.get('cp_demo') || {};
   const subs = new Set();
   const save = () => { LS.set('cp_demo', root); subs.forEach(f => f()); };
-  // Stand-in for the anonymous Firebase player id: one per browser.
+  // Stand-in for a signed-in player: one per browser, no real sign-in needed.
   let uid = LS.get('cp_uid'); if(!uid){ uid = rid(); LS.set('cp_uid', uid); }
   return {
     demo:true,
     uid: () => uid,
+    account: () => ({ uid, anonymous:false, email:null }),
+    emailLinkPending: () => false,
+    signOut: async () => { LS.set('cp_uid', null); },
     async createCrew(code, data){ if(root.crews?.[code]) return false; setPath(root,'crews/'+code,structuredClone(data)); save(); return true; },
     async joinCrew(code, member){ if(!root.crews?.[code]) return false; setPath(root,`crews/${code}/members/${uid}`,structuredClone(member)); save(); return true; },
     async get(p){ return structuredClone(getPath(root,p) ?? null); },
@@ -39,7 +42,7 @@ export async function seedDemo(store){
   const members={}; for(const [id,[name,c]] of Object.entries(m)) members[id]={name,color:COLORS[c],joined:now-90*24*H};
   const lastWk='wk_prev';
   await store.set('crews/DEMO42',{
-    name:'The Regulars', created:now-90*24*H, members,
+    name:'The Regulars', turf:'townsville', created:now-90*24*H, members,
     scores:{[WK]:{trivia:{f1:{score:3120,correct:7},f2:{score:2480,correct:6},f3:{score:3550,correct:8}},escape:{f1:{score:1210,secs:230,hints:1},f4:{score:1335,secs:165,hints:0}}},
             [lastWk]:{trivia:{f1:{score:2900},f2:{score:3300},f3:{score:2100},f4:{score:2700}},escape:{f2:{score:1100},f3:{score:1250},f4:{score:900}}}},
     drawings:{[WK]:{f1:{prompt:'sun',img:doodle('sun'),at:now-20*H},f2:{prompt:'house',img:doodle('house'),at:now-9*H},f3:{prompt:'fish',img:doodle('fish'),at:now-4*H}}},
