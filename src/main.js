@@ -121,7 +121,7 @@ function render(){
     </div>
     <div class="tabs"><button data-t="play" class="${tab==='play'?'on':''}">Leaderboard</button><button data-t="chat" class="${tab==='chat'?'on':''}">Chat</button></div>
     <div id="tb">${tab==='play'?boardHTML(lb):chatHTML()}</div>
-    <p class="muted center" style="padding:24px 0">New games every Monday · ${esc(APP)}</p>
+    <p class="muted center" style="padding:24px 0">New games every Monday 6am (Townsville time) · ${esc(APP)}</p>
   </div>`;
   document.querySelectorAll('.tile').forEach(b => b.onclick = () => ({trivia:playTrivia,escape:playEscape,draw:drawHub})[b.dataset.g]());
   document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { tab=b.dataset.t; render(); });
