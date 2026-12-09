@@ -99,6 +99,26 @@ async function finishEmailSignIn(){
   $('#cf').onsubmit = e => { e.preventDefault(); done($('#em').value.trim()); };
 }
 
+// ---------- first-time tutorial ----------
+const TUTORIAL = [
+  ['🗓️', 'New games every Monday', 'Trivia Sprint, The Lockbox and Sketch & Guess drop every Monday at 6am. Play any time that week.'],
+  ['👥', 'One crew at a time', 'You play for one crew. Compare scores, chat and trash-talk together each week. To switch crews, leave yours first.'],
+  ['📍', 'Your home turf is locked', 'You choose your city once. It sets which crews you can join, when your games open and which city leaderboard you’re on. It’s locked so nobody can hop cities to game the rankings.'],
+  ['🏆', 'Fair play', 'Only your first go each week counts, and everyone gets the questions in their own order.'],
+];
+function renderTutorial(done, i = 0){
+  const [icon, title, text] = TUTORIAL[i], last = i === TUTORIAL.length - 1;
+  $('#app').innerHTML = hero(`<div class="card tut" style="margin-top:22px">
+    <p class="muted" style="margin:0">How Crewplay works · ${i+1} of ${TUTORIAL.length}</p>
+    <div class="big" aria-hidden="true">${icon}</div>
+    <h2 style="margin:0 0 6px">${esc(title)}</h2><p>${esc(text)}</p>
+    <div class="row" style="justify-content:space-between;margin-top:14px">
+      ${last ? '<span></span>' : '<button class="btn alt" id="sk">Skip</button>'}
+      <button class="btn" id="nx">${last ? 'Got it' : 'Next'}</button></div></div>`);
+  $('#nx').onclick = () => last ? (LS.set('cp_tut', true), done()) : renderTutorial(done, i + 1);
+  if(!last) $('#sk').onclick = () => { LS.set('cp_tut', true); done(); };
+}
+
 // ---------- profile ----------
 // The colour chooser: 10 presets, a box for hex/RGB, and the phone's colour wheel.
 function colourHTML(cur){
@@ -128,7 +148,9 @@ function profileFormHTML(p){
     ${colourHTML(p?.color || COLORS[0])}
     <label class="muted" for="tf" style="display:block;margin-top:12px">Home turf</label>
     <select id="tf" ${locked?'disabled':''}>${Object.entries(TURFS).map(([id,t]) => `<option value="${id}" ${id===(p?.turf||DEFAULT_TURF)?'selected':''}>${esc(t.name)}</option>`).join('')}</select>
-    <p class="muted" style="margin:6px 0 0">${locked ? 'Your home turf is locked. It keeps city leaderboards fair.' : 'Choose carefully: your home turf is locked once saved. You can only join crews in your turf, and their games open Monday 6am turf time.'}</p>
+    <p class="lockn">🔒 ${locked
+      ? 'Locked. Your turf keeps city leaderboards fair.'
+      : '<b>Locked once saved.</b> Your turf sets which crews you can join, when games open and your city leaderboard, so it can’t be changed later.'}</p>
     <p id="pe" class="err"></p>`;
 }
 function bindProfileForm(p){
@@ -146,75 +168,89 @@ async function saveProfile(f){
   const p = { ...(profile||{}), name:f.name, color:f.color, turf:f.turf, created: profile?.created || Date.now() };
   // A player from before profiles: bring their crew along.
   const old = LS.get('cp_me');
-  if(first && old?.crew && await store.get(`crews/${old.crew}/members/${id}`)) p.crews = { ...p.crews, [old.crew]: true };
+  if(first && old?.crew && await store.get(`crews/${old.crew}/members/${id}`)) p.crew = old.crew;
   await store.set(`users/${id}`, p); profile = p;
-  // Show the new name and colour in every crew.
-  for(const c of Object.keys(p.crews||{})){
-    try{
-      const m = await store.get(`crews/${c}/members/${id}`); if(!m) continue;
-      if(!await store.get(`crews/${c}/turf`)) await store.set(`crews/${c}/turf`, p.turf);
-      await store.set(`crews/${c}/members/${id}`, { ...m, name:p.name, color:p.color });
-    }catch(e){ console.warn('Could not update crew', c, e); }
-  }
+  // Show the new name and colour in your crew.
+  if(p.crew) try{
+    const m = await store.get(`crews/${p.crew}/members/${id}`);
+    if(m){
+      if(!await store.get(`crews/${p.crew}/turf`)) await store.set(`crews/${p.crew}/turf`, p.turf);
+      await store.set(`crews/${p.crew}/members/${id}`, { ...m, name:p.name, color:p.color });
+    }
+  }catch(e){ console.warn('Could not update crew', e); }
 }
 function renderProfileFirst(){
+  if(!LS.get('cp_tut')) return renderTutorial(renderProfileFirst);
   const old = LS.get('cp_me');   // pre-fill the name a pre-profile player used
-  $('#app').innerHTML = hero(`<h1>Make your profile</h1><p class="sub">This is how your crews see you.</p>
-    <div class="card" style="margin-top:22px">${profileFormHTML(old?.name ? { name:old.name } : null)}<button class="btn" id="sv" style="margin-top:14px;width:100%">Save profile</button></div>`);
+  $('#app').innerHTML = hero(`<h1>Make your profile</h1><p class="sub">This is how your crew sees you.</p>
+    <div class="card" style="margin-top:22px">${profileFormHTML(old?.name ? { name:old.name } : null)}
+      <div id="cfm"></div><button class="btn" id="sv" style="margin-top:14px;width:100%">Save profile</button></div>`);
   const read = bindProfileForm(null);
+  let confirmed = false;
   $('#sv').onclick = async () => { const f = read(); if(!f) return;
+    // Turf can't be undone, so ask once more before saving.
+    if(!confirmed){
+      confirmed = true;
+      $('#cfm').innerHTML = `<p class="lockn" style="margin-top:12px">Lock in <b>${esc(TURFS[f.turf].name)}</b> as your home turf? You can’t change it later.</p>`;
+      $('#sv').textContent = `Yes, lock in ${TURFS[f.turf].name}`; $('#tf').disabled = true;
+      return;
+    }
     $('#sv').disabled = true;
     try{ await saveProfile(f); goHome(); }catch(e){ console.error(e); $('#pe').textContent = "Couldn't save. Try again."; $('#sv').disabled = false; } };
 }
 async function profileSheet(){
-  const ids = Object.keys(profile.crews||{});
-  const names = await Promise.all(ids.map(c => store.get(`crews/${c}/name`)));
+  const cname = crew?.name || (profile.crew && await store.get(`crews/${profile.crew}/name`));
   ov(`${head('Your profile')}<div class="card">${profileFormHTML(profile)}<button class="btn" id="sv" style="margin-top:14px">Save changes</button></div>
-    <div class="card"><b>Your crews</b>${ids.map((c,i) => `<button class="opt" data-c="${esc(c)}">${esc(names[i]||c)} <span class="muted">· ${esc(c)}${c===code?' · open now':''}</span></button>`).join('')}
-      <button class="btn alt" id="nw" style="margin-top:6px">Join or start another crew</button></div>
+    ${profile.crew ? `<div class="card"><b>Your crew</b><p style="margin:4px 0 10px">${esc(cname||profile.crew)} <span class="muted">· ${esc(profile.crew)}</span></p>
+      <p class="muted" style="margin:0 0 8px">You play for one crew at a time. To join a different one, leave this crew first.</p>
+      <div id="lv"><button class="btn alt" id="lvb">Leave crew</button></div></div>` : ''}
+    <div class="card"><button class="btn alt" id="hw">How Crewplay works</button></div>
     <div class="card"><p class="muted" style="margin:0 0 8px">${store.account()?.email ? 'Signed in as '+esc(store.account().email) : 'Signed in'}</p><button class="btn alt" id="so">Sign out</button></div>`);
   const read = bindProfileForm(profile);
   $('#sv').onclick = async () => { const f = read(); if(!f) return;
     try{ await saveProfile(f); $('#pe').textContent = 'Saved.'; }catch(e){ console.error(e); $('#pe').textContent = "Couldn't save. Try again."; } };
-  document.querySelectorAll('.opt[data-c]').forEach(b => b.onclick = () => { closeOv(true); open(b.dataset.c); });
-  $('#nw').onclick = () => { closeOv(true); renderJoin(); };
-  $('#so').onclick = async () => { await store.signOut(); LS.set('cp_crew', null); location.reload(); };
+  if(profile.crew) $('#lvb').onclick = () => {
+    $('#lv').innerHTML = `<p class="lockn">Leave <b>${esc(cname||profile.crew)}</b>? You’ll drop off its leaderboard. You can rejoin with its code.</p>
+      <div class="row"><button class="btn" id="lvy" style="background:var(--coral)">Yes, leave</button><button class="btn alt" id="lvn">Stay</button></div>`;
+    $('#lvn').onclick = () => profileSheet();
+    $('#lvy').onclick = async () => {
+      const c = profile.crew;
+      try{ await sysPost('left the crew'); await store.leaveCrew(c); }
+      catch(e){ console.error(e); $('#lv').innerHTML = '<p class="err">Couldn’t leave. Try again.</p>'; return; }
+      profile.crew = null; closeOv(true); renderJoin();
+    };
+  };
+  $('#hw').onclick = () => { closeOv(true); renderTutorial(goHome); };
+  $('#so').onclick = async () => { await store.signOut(); location.reload(); };
 }
 
 // ---------- crews ----------
-function goHome(){
-  const ids = Object.keys(profile.crews||{}), last = LS.get('cp_crew');
-  const c = ids.includes(last) ? last : ids[0];
-  c ? open(c) : renderJoin();
-}
+const goHome = () => profile.crew ? open(profile.crew) : renderJoin();
 function renderJoin(err=''){
-  unsub?.(); unsub = null; crew = null;
-  const has = Object.keys(profile?.crews||{}).length > 0;
+  unsub?.(); unsub = null; crew = null; code = null;
   $('#app').innerHTML = hero(`
     <h1>Join or start a crew</h1>
-    <p class="sub">Crews are for players in ${esc(turfName())}. New games every Monday 6am, ${esc(turfName())} time.</p>
+    <p class="sub">Crews are for players in ${esc(turfName())}. You play for one crew at a time.</p>
     <div class="card" style="margin-top:22px">
       <p class="muted" style="margin:0 0 6px">Join a crew with its code</p>
       <div class="send" style="margin:0"><input type="text" id="cd" maxlength="8" placeholder="${store.demo?'DEMO42':'ABC123'}" style="text-transform:uppercase"><button class="btn" id="jn">Join</button></div>
       <p class="muted" style="margin:14px 0 6px">…or start a new one</p>
       <div class="send" style="margin:0"><input type="text" id="cn" maxlength="28" placeholder="Crew name"><button class="btn alt" id="mk">Create</button></div>
       <p id="er" class="err">${esc(err)}</p>
-      ${has ? '<button class="btn alt" id="bk" style="margin-top:10px">Back to my crew</button>' : ''}
-    </div>`);
+    </div>
+    <p class="center" style="margin-top:14px"><button class="pill" id="pp">Your profile</button></p>`);
   $('#jn').onclick = () => join($('#cd').value.trim().toUpperCase());
   $('#mk').onclick = create;
-  if(has) $('#bk').onclick = goHome;
+  $('#pp').onclick = profileSheet;
 }
 async function join(c){
   if(!c){ $('#er').textContent = 'Enter a crew code.'; return; }
   const id = meId();
-  // Only the member list is read here, not the whole crew (which holds all the drawings).
-  const isNew = !(await store.get(`crews/${c}/members/${id}`));
-  if(isNew && !await store.joinCrew(c, { name:profile.name, color:profile.color, joined:Date.now() })){
+  if(!await store.joinCrew(c, { name:profile.name, color:profile.color, joined:Date.now() })){
     $('#er').textContent = `No ${turfName()} crew has that code.`; return;
   }
-  await store.set(`users/${id}/crews/${c}`, true); profile.crews = { ...profile.crews, [c]: true };
-  if(isNew) await store.push(`crews/${c}/feed`, { type:'sys', mid:id, text:'joined the crew', at:Date.now() });
+  profile.crew = c;
+  await store.push(`crews/${c}/feed`, { type:'sys', mid:id, text:'joined the crew', at:Date.now() });
   open(c);
 }
 async function create(){
@@ -225,11 +261,11 @@ async function create(){
   let c, tries = 0;
   do{ if(++tries > 5){ $('#er').textContent = "Couldn't create the crew. Try again in a moment."; return; } c = rid(6).toUpperCase(); }
   while(!await store.createCrew(c, data));
-  await store.set(`users/${id}/crews/${c}`, true); profile.crews = { ...profile.crews, [c]: true };
+  profile.crew = c;
   open(c);
 }
 async function open(c){
-  code = c; LS.set('cp_crew', c); unsub?.(); unsub = null;
+  code = c; unsub?.(); unsub = null;
   // The crew's turf sets its clock. Crews from before turfs get their members' turf.
   let t = await store.get(`crews/${c}/turf`);
   if(!t && await store.get(`crews/${c}/members/${meId()}`)){ t = profile.turf; try{ await store.set(`crews/${c}/turf`, t); }catch(e){ console.warn(e); } }
@@ -260,7 +296,7 @@ function render(){
   const st=gameStatus(), lb=standings(crew,board), mine=lb.findIndex(x=>x.id===meId())+1;
   $('#app').innerHTML = `${demoBanner()}
   <header><div class="wrap">
-    <div class="top"><span class="logo">Crew<b>play</b></span><div class="row"><button class="pill" id="inv">Invite · ${esc(code)}</button><button class="pill me" id="pf" aria-label="Your profile and crews">${av(crew.members[meId()])}</button></div></div>
+    <div class="top"><span class="logo">Crew<b>play</b></span><div class="row"><button class="pill" id="inv">Invite · ${esc(code)}</button><button class="pill me" id="pf" aria-label="Your profile and crew">${av(crew.members[meId()])}</button></div></div>
     <h1>${esc(crew.name)}</h1>
     <p class="sub">Week of ${esc(WK_LABEL)} · you're ${mine?ordinal(mine):'–'} of ${lb.length} with ${fmt(lb[mine-1]?.pts||0)} pts</p>
   </div></header>

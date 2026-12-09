@@ -97,7 +97,9 @@ When someone opens the app, their phone downloads the crew's data once, then onl
 
 ## Accounts, profiles and turfs
 - **Sign-in:** Google, or a one-tap link sent by email. Everyone has one profile, kept on Firebase, so switching phones loses nothing.
-- **Profile:** name, colour, home turf. Stored at `users/<player id>`, readable only by that player. Each crew keeps a copy of your name and colour, which the app updates when you change them.
+- **First time:** a 4-step tutorial (new games Monday, one crew, locked turf, fair play), then the profile. Saving asks you to confirm your turf, because it can't be undone. The tutorial can be replayed from the profile.
+- **Profile:** name, colour, home turf and your crew. Stored at `users/<player id>`, readable only by that player. Your crew keeps a copy of your name and colour, which the app updates when you change them.
+- **One crew at a time:** your profile points at one crew. Joining, creating and leaving update the profile and the crew in a single write, so they can't disagree. To switch crews, leave first.
 - **Turfs:** a crew belongs to one turf. Only players from that turf can join, and its games open Monday 6am on that turf's clock. Home turf and crew turf can't be changed once set, because that keeps city leaderboards fair.
 - **Adding a city:** add it to `src/turfs.js` and to the turf check in `database.rules.json` (`newData.val() === 'townsville'`).
 

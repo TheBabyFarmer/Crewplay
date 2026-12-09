@@ -7,7 +7,7 @@ import {
   GoogleAuthProvider, signInWithPopup, linkWithPopup, signInWithCredential,
   sendSignInLinkToEmail, isSignInWithEmailLink, signInWithEmailLink, linkWithCredential, EmailAuthProvider,
 } from 'firebase/auth';
-import { getDatabase, ref, get, set, push, onValue, query, orderByKey, limitToLast, connectDatabaseEmulator } from 'firebase/database';
+import { getDatabase, ref, get, set, push, update, onValue, query, orderByKey, limitToLast, connectDatabaseEmulator } from 'firebase/database';
 import { WK } from '../week.js';
 import { LS } from '../util.js';
 
@@ -86,10 +86,14 @@ export async function fbStore(cfg, { emulator = false, name } = {}){
     async get(p){ try{ return (await get(R(p))).val(); }catch(e){ if(denied(e)) return null; throw e; } },
     set:(p,v) => set(R(p),v),
     push:(p,v) => push(R(p),v),
-    // Writes the whole crew; false if the code is already taken.
-    async createCrew(code, data){ try{ await set(R('crews/'+code), data); return true; }catch(e){ if(denied(e)) return false; throw e; } },
-    // Adds this player to a crew; false if no crew has that code.
-    async joinCrew(code, member){ try{ await set(R(`crews/${code}/members/${uid()}`), member); return true; }catch(e){ if(denied(e)) return false; throw e; } },
+    // Several places at once: all of them change, or none do.
+    update: map => update(ref(db), map),
+    // Creates a crew and makes it this player's crew; false if refused (code taken).
+    async createCrew(code, data){ try{ await update(ref(db), { [`crews/${code}`]: data, [`users/${uid()}/crew`]: code }); return true; }catch(e){ if(denied(e)) return false; throw e; } },
+    // Joins a crew; false if refused (no such crew, wrong turf, or already in a crew).
+    async joinCrew(code, member){ try{ await update(ref(db), { [`crews/${code}/members/${uid()}`]: member, [`users/${uid()}/crew`]: code }); return true; }catch(e){ if(denied(e)) return false; throw e; } },
+    // Leaves the crew: removes you from it and clears your profile's crew together.
+    leaveCrew: code => update(ref(db), { [`crews/${code}/members/${uid()}`]: null, [`users/${uid()}/crew`]: null }),
     // Keeps the crew in sync, piece by piece, so opening the app stays fast as history grows.
     sub(code, cb){
       const parts = {}, loaded = new Set(), offs = [];

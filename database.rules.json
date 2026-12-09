@@ -19,10 +19,8 @@
         "created": {
           ".validate": "newData.isNumber()"
         },
-        "crews": {
-          "$code": {
-            ".validate": "newData.val() === true"
-          }
+        "crew": {
+          ".validate": "newData.isString() && (!data.exists() || data.val() === newData.val()) && newData.parent().parent().parent().child('crews').child(newData.val()).child('members').child($uid).exists()"
         },
         "$other": {
           ".validate": false
@@ -32,7 +30,7 @@
     "crews": {
       "$code": {
         ".read": "auth != null && data.child('members').child(auth.uid).exists()",
-        ".write": "auth != null && !data.exists() && newData.child('members').child(auth.uid).exists() && root.child('users').child(auth.uid).child('turf').exists() && newData.child('turf').val() === root.child('users').child(auth.uid).child('turf').val()",
+        ".write": "auth != null && !data.exists() && newData.child('members').child(auth.uid).exists() && root.child('users').child(auth.uid).child('turf').exists() && newData.child('turf').val() === root.child('users').child(auth.uid).child('turf').val() && !root.child('users').child(auth.uid).child('crew').exists() && newData.parent().parent().child('users').child(auth.uid).child('crew').val() === $code",
         ".validate": "$code.matches(/^[A-Z0-9]{4,8}$/) && newData.hasChildren(['name', 'created', 'members'])",
         "name": {
           ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 28"
@@ -42,7 +40,7 @@
         },
         "members": {
           "$uid": {
-            ".write": "auth != null && auth.uid === $uid && newData.exists() && root.child('crews').child($code).child('name').exists() && root.child('crews').child($code).child('turf').val() === root.child('users').child(auth.uid).child('turf').val()",
+            ".write": "auth != null && auth.uid === $uid && ((newData.exists() && root.child('crews').child($code).child('turf').val() === root.child('users').child(auth.uid).child('turf').val() && newData.parent().parent().parent().parent().child('users').child($uid).child('crew').val() === $code) || (!newData.exists() && data.exists() && !newData.parent().parent().parent().parent().child('users').child($uid).child('crew').exists()))",
             ".validate": "($uid === auth.uid || data.exists()) && newData.hasChildren(['name', 'color', 'joined'])",
             "name": {
               ".validate": "newData.isString() && newData.val() === root.child('users').child($uid).child('name').val()"

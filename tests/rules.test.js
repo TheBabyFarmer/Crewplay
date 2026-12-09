@@ -26,6 +26,10 @@ async function player(name, { anonymous = false, profile = true } = {}){
 const ok = p => assert.doesNotReject(p);
 const no = p => assert.rejects(p, /permission/i);
 const member = name => ({ name, color:'#2340ff', joined:Date.now() });
+// Joining, creating and leaving write the player's profile and the crew together.
+const joinAs = (P, code, name = P.name) => update(ref(P.db), { [`users/${P.uid}/crew`]: code, [`crews/${code}/members/${P.uid}`]: member(name) });
+const createAs = (P, code, extra = {}) => update(ref(P.db), { [`users/${P.uid}/crew`]: code, [`crews/${code}`]: { name:'Crew '+code, turf:'townsville', created:Date.now(), members:{ [P.uid]:member(P.name) }, ...extra } });
+const leaveAs = (P, code) => update(ref(P.db), { [`users/${P.uid}/crew`]: null, [`crews/${code}/members/${P.uid}`]: null });
 
 let A, B, C, Anon, NoProfile;
 before(async () => {
@@ -44,23 +48,39 @@ test('profiles', async () => {
 });
 
 test('creating a crew', async () => {
-  await no(set(A.r(''), { name:'No turf', created:Date.now(), members:{ [A.uid]:member('A') } }));
+  await no(createAs(A, CODE, { turf:null }));                                     // must have a turf
+  await no(update(ref(A.db), { [`crews/${CODE}`]: { name:'x', turf:'townsville', created:1, members:{ [A.uid]:member('A') } } })); // profile must point at it
   await no(set(ref(Anon.db, 'crews/ANON01'), { name:'x', turf:'townsville', created:1, members:{ [Anon.uid]:member('Old') } })); // no profile
-  await ok(set(A.r(''), { name:'Rules test', turf:'townsville', created:Date.now(), members:{ [A.uid]:member('A') } }));
-  await no(set(B.r(''), { name:'Hijack', turf:'townsville', created:Date.now(), members:{ [B.uid]:member('B') } }));
-  await no(set(ref(B.db, 'crews/FAKE01'), { name:'x', turf:'townsville', created:1, members:{ [B.uid]:member('B'), [C.uid]:member('C') } }));
-  await no(set(A.r('/turf'), 'brisbane'));                          // crew turf is locked too
+  await ok(createAs(A, CODE));
+  await no(createAs(B, CODE));                                                    // code taken
+  await no(update(ref(B.db), { [`users/${B.uid}/crew`]: 'FAKE01', [`crews/FAKE01`]: { name:'x', turf:'townsville', created:1, members:{ [B.uid]:member('B'), [C.uid]:member('C') } } }));
+  await no(set(A.r('/turf'), 'brisbane'));                                        // crew turf is locked too
+  await no(createAs(A, 'SECOND'));                                                // one crew at a time
 });
 
 test('joining', async () => {
   await no(get(B.r('')));                                           // can't peek before joining
-  await no(set(ref(B.db, `crews/NOPE99/members/${B.uid}`), member('B'))); // no such crew
-  await no(set(B.r(`/members/${B.uid}`), member('Someone else')));  // name must match your profile
-  await ok(set(B.r(`/members/${B.uid}`), member('B')));
+  await no(joinAs(B, 'NOPE99'));                                    // no such crew
+  await no(set(B.r(`/members/${B.uid}`), member('B')));             // profile must point at the crew too
+  await no(joinAs(B, CODE, 'Someone else'));                        // name must match your profile
+  await ok(joinAs(B, CODE));
   await ok(get(B.r('')));
   await no(set(B.r(`/members/${A.uid}`), member('A')));              // can't take over someone else
   await no(get(C.r('')));                                           // outsiders still locked out
-  await no(set(ref(Anon.db, `crews/${CODE}/members/${Anon.uid}`), member('Old'))); // must have a profile
+  await no(joinAs(Anon, CODE, 'Old'));                              // must have a profile
+});
+
+test('one crew at a time: leave before joining another', async () => {
+  const OTHER = 'O' + Math.random().toString(36).slice(2,7).toUpperCase();
+  await ok(createAs(C, OTHER));
+  await no(joinAs(B, OTHER));                                       // B is already in a crew
+  await no(set(B.me('/crew'), OTHER));                              // can't just repoint the profile
+  await no(set(C.r(`/members/${B.uid}`), null));                    // can't remove someone else
+  await ok(leaveAs(B, CODE));
+  await no(get(B.r('')));                                           // gone means gone
+  await ok(joinAs(B, OTHER));
+  await ok(leaveAs(B, OTHER));
+  await ok(joinAs(B, CODE));                                        // back again for the tests below
 });
 
 test('crews from before turfs get their turf set once, by a member', async () => {
@@ -69,11 +89,13 @@ test('crews from before turfs get their turf set once, by a member', async () =>
   const res = await fetch(url, { method:'PUT', headers:{ Authorization:'Bearer owner' },
     body: JSON.stringify({ name:'Legacy', created:1, members:{ [A.uid]:member('A') } }) });
   assert.equal(res.status, 200);
-  await no(set(ref(B.db, `crews/${LEGACY}/members/${B.uid}`), member('B')));  // can't join until it has a turf
+  await ok(leaveAs(B, CODE));
+  await no(joinAs(B, LEGACY));                                                  // can't join until it has a turf
   await no(set(ref(C.db, `crews/${LEGACY}/turf`), 'townsville'));             // non-members can't set it
   await ok(set(ref(A.db, `crews/${LEGACY}/turf`), 'townsville'));             // a member sets it to their turf
   await no(set(ref(A.db, `crews/${LEGACY}/turf`), null));                     // then it's locked
-  await ok(set(ref(B.db, `crews/${LEGACY}/members/${B.uid}`), member('B')));  // and locals can join
+  await ok(joinAs(B, LEGACY));                                                  // and locals can join
+  await ok(leaveAs(B, LEGACY)); await ok(joinAs(B, CODE));
 });
 
 test('scores', async () => {

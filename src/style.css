@@ -75,3 +75,5 @@ canvas{width:100%;max-width:420px;aspect-ratio:1;background:#fff;border-radius:1
 .err:empty{margin:0}
 select:disabled{opacity:.7}
 .pill.me{padding:3px;min-height:40px;display:grid;place-items:center}.pill.me .av{width:34px;height:34px}
+.lockn{background:color-mix(in srgb,var(--sun) 22%,var(--card));border-radius:10px;padding:8px 12px;margin:8px 0 0;font-size:14px}
+.tut .big{font-size:56px;margin:14px 0 8px}
