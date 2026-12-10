@@ -96,6 +96,8 @@ When someone opens the app, their phone downloads the crew's data once, then onl
 **Adding a new game:** save its data per week, as `<game>/<week>/...`, the same as `drawings`. If that data is big (pictures, boards, long lists), add the game's name to `WEEKLY`. Save its points under `scores/<week>/<game>/<player>`, so the Season leaderboard counts them without downloading old game data.
 
 ## Accounts, profiles and turfs
+
+> **Friends-only for now:** turf screens are hidden (`SHOW_TURFS = false` in `src/main.js`). Everyone is silently saved as Townsville, the tutorial is 3 steps and there's no lock-in prompt. Flip it to `true` when city leaderboards launch. The rules below still apply behind the scenes.
 - **Sign-in:** Google, or a one-tap link sent by email. Everyone has one profile, kept on Firebase, so switching phones loses nothing.
 - **First time:** a 4-step tutorial (new games Monday, one crew, locked turf, fair play), then the profile. Saving asks you to confirm your turf, because it can't be undone. The tutorial can be replayed from the profile.
 - **Profile:** name, colour, home turf and your crew. Stored at `users/<player id>`, readable only by that player. Your crew keeps a copy of your name and colour, which the app updates when you change them.

@@ -41,6 +41,9 @@ const av = (m) => `<div class="av" style="background:${esc(m?.color||'#888')};co
 // ---------- shared bits ----------
 const demoBanner = () => store.demo ? '<div class="demo">Demo mode: everything is saved on this device. A sample crew is ready to try with code DEMO42.</div>' : '';
 const hero = inner => `${demoBanner()}<div class="hero"><div class="wrap" style="padding-block:40px"><p class="logo">Crew<b>play</b></p>${inner}</div></div>`;
+// Turfs are hidden while Crewplay is friends-only: everyone is silently Townsville.
+// Flip this to true when city leaderboards launch.
+const SHOW_TURFS = false;
 const turfName = () => TURFS[profile?.turf || DEFAULT_TURF].name;
 
 // Turns a Firebase sign-in error into plain English.
@@ -105,7 +108,7 @@ const TUTORIAL = [
   ['👥', 'One crew at a time', 'You play for one crew. Compare scores, chat and trash-talk together each week. To switch crews, leave yours first.'],
   ['📍', 'Your home turf is locked', 'You choose your city once. It sets which crews you can join, when your games open and which city leaderboard you’re on. It’s locked so nobody can hop cities to game the rankings.'],
   ['🏆', 'Fair play', 'Only your first go each week counts, and everyone gets the questions in their own order.'],
-];
+].filter(([icon]) => SHOW_TURFS || icon !== '📍');
 function renderTutorial(done, i = 0){
   const [icon, title, text] = TUTORIAL[i], last = i === TUTORIAL.length - 1;
   $('#app').innerHTML = hero(`<div class="card tut" style="margin-top:22px">
@@ -146,11 +149,11 @@ function profileFormHTML(p){
     <p class="muted" style="margin:16px 0 6px">Your colour</p>
     <div class="row" style="margin-bottom:8px">${av(p)}<b id="pvn">${esc(p?.name||'You')}</b></div>
     ${colourHTML(p?.color || COLORS[0])}
-    <label class="muted" for="tf" style="display:block;margin-top:12px">Home turf</label>
+    ${SHOW_TURFS ? `<label class="muted" for="tf" style="display:block;margin-top:12px">Home turf</label>
     <select id="tf" ${locked?'disabled':''}>${Object.entries(TURFS).map(([id,t]) => `<option value="${id}" ${id===(p?.turf||DEFAULT_TURF)?'selected':''}>${esc(t.name)}</option>`).join('')}</select>
     <p class="lockn">🔒 ${locked
       ? 'Locked. Your turf keeps city leaderboards fair.'
-      : '<b>Locked once saved.</b> Your turf sets which crews you can join, when games open and your city leaderboard, so it can’t be changed later.'}</p>
+      : '<b>Locked once saved.</b> Your turf sets which crews you can join, when games open and your city leaderboard, so it can’t be changed later.'}</p>` : ''}
     <p id="pe" class="err"></p>`;
 }
 function bindProfileForm(p){
@@ -160,7 +163,7 @@ function bindProfileForm(p){
   return () => {
     const name = $('#nm').value.trim();
     if(!name){ $('#pe').textContent = 'Add your name.'; return null; }
-    return { name, color:getColour(), turf: p?.turf || $('#tf').value };
+    return { name, color:getColour(), turf: p?.turf || (SHOW_TURFS ? $('#tf').value : DEFAULT_TURF) };
   };
 }
 async function saveProfile(f){
@@ -189,7 +192,7 @@ function renderProfileFirst(){
   let confirmed = false;
   $('#sv').onclick = async () => { const f = read(); if(!f) return;
     // Turf can't be undone, so ask once more before saving.
-    if(!confirmed){
+    if(SHOW_TURFS && !confirmed){
       confirmed = true;
       $('#cfm').innerHTML = `<p class="lockn" style="margin-top:12px">Lock in <b>${esc(TURFS[f.turf].name)}</b> as your home turf? You can’t change it later.</p>`;
       $('#sv').textContent = `Yes, lock in ${TURFS[f.turf].name}`; $('#tf').disabled = true;
@@ -230,7 +233,7 @@ function renderJoin(err=''){
   unsub?.(); unsub = null; crew = null; code = null;
   $('#app').innerHTML = hero(`
     <h1>Join or start a crew</h1>
-    <p class="sub">Crews are for players in ${esc(turfName())}. You play for one crew at a time.</p>
+    <p class="sub">${SHOW_TURFS ? `Crews are for players in ${esc(turfName())}. ` : ''}You play for one crew at a time.</p>
     <div class="card" style="margin-top:22px">
       <p class="muted" style="margin:0 0 6px">Join a crew with its code</p>
       <div class="send" style="margin:0"><input type="text" id="cd" maxlength="8" placeholder="${store.demo?'DEMO42':'ABC123'}" style="text-transform:uppercase"><button class="btn" id="jn">Join</button></div>
@@ -247,7 +250,7 @@ async function join(c){
   if(!c){ $('#er').textContent = 'Enter a crew code.'; return; }
   const id = meId();
   if(!await store.joinCrew(c, { name:profile.name, color:profile.color, joined:Date.now() })){
-    $('#er').textContent = `No ${turfName()} crew has that code.`; return;
+    $('#er').textContent = SHOW_TURFS ? `No ${turfName()} crew has that code.` : 'No crew has that code.'; return;
   }
   profile.crew = c;
   await store.push(`crews/${c}/feed`, { type:'sys', mid:id, text:'joined the crew', at:Date.now() });
