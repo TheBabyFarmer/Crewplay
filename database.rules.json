@@ -2,21 +2,58 @@
   "rules": {
     ".read": false,
     ".write": false,
+    "users": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous'",
+        ".validate": "newData.hasChildren(['name', 'color', 'turf', 'created'])",
+        "name": {
+          ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 20"
+        },
+        "color": {
+          ".validate": "newData.isString() && newData.val().matches(/^#[0-9a-f]{6}$/)"
+        },
+        "turf": {
+          ".validate": "newData.val() === 'townsville' && (!data.exists() || data.val() === newData.val())"
+        },
+        "created": {
+          ".validate": "newData.isNumber()"
+        },
+        "crew": {
+          ".validate": "newData.isString() && (!data.exists() || data.val() === newData.val()) && newData.parent().parent().parent().child('crews').child(newData.val()).child('members').child($uid).exists()"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
     "crews": {
       "$code": {
         ".read": "auth != null && data.child('members').child(auth.uid).exists()",
-        ".write": "auth != null && !data.exists() && newData.child('members').child(auth.uid).exists()",
+        ".write": "auth != null && !data.exists() && newData.child('members').child(auth.uid).exists() && root.child('users').child(auth.uid).child('turf').exists() && newData.child('turf').val() === root.child('users').child(auth.uid).child('turf').val() && !root.child('users').child(auth.uid).child('crew').exists() && newData.parent().parent().child('users').child(auth.uid).child('crew').val() === $code",
         ".validate": "$code.matches(/^[A-Z0-9]{4,8}$/) && newData.hasChildren(['name', 'created', 'members'])",
-        "name": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 28" },
-        "created": { ".validate": "newData.isNumber()" },
+        "name": {
+          ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 28"
+        },
+        "created": {
+          ".validate": "newData.isNumber()"
+        },
         "members": {
           "$uid": {
-            ".write": "auth != null && auth.uid === $uid && newData.exists() && root.child('crews').child($code).child('name').exists()",
+            ".write": "auth != null && auth.uid === $uid && ((newData.exists() && root.child('crews').child($code).child('turf').val() === root.child('users').child(auth.uid).child('turf').val() && newData.parent().parent().parent().parent().child('users').child($uid).child('crew').val() === $code) || (!newData.exists() && data.exists() && !newData.parent().parent().parent().parent().child('users').child($uid).child('crew').exists()))",
             ".validate": "($uid === auth.uid || data.exists()) && newData.hasChildren(['name', 'color', 'joined'])",
-            "name": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 20" },
-            "color": { ".validate": "newData.isString() && newData.val().matches(/^#[0-9a-f]{6}$/)" },
-            "joined": { ".validate": "newData.isNumber()" },
-            "$other": { ".validate": false }
+            "name": {
+              ".validate": "newData.isString() && newData.val() === root.child('users').child($uid).child('name').val()"
+            },
+            "color": {
+              ".validate": "newData.isString() && newData.val().matches(/^#[0-9a-f]{6}$/)"
+            },
+            "joined": {
+              ".validate": "newData.isNumber()"
+            },
+            "$other": {
+              ".validate": false
+            }
           }
         },
         "scores": {
@@ -37,10 +74,18 @@
             "$uid": {
               ".write": "auth != null && auth.uid === $uid && !data.exists() && root.child('crews').child($code).child('members').child(auth.uid).exists()",
               ".validate": "newData.hasChildren(['prompt', 'img', 'at'])",
-              "prompt": { ".validate": "newData.isString() && newData.val().length <= 30" },
-              "img": { ".validate": "newData.isString() && newData.val().beginsWith('data:image/jpeg;base64,') && newData.val().length <= 200000" },
-              "at": { ".validate": "newData.isNumber()" },
-              "$other": { ".validate": false }
+              "prompt": {
+                ".validate": "newData.isString() && newData.val().length <= 30"
+              },
+              "img": {
+                ".validate": "newData.isString() && newData.val().beginsWith('data:image/jpeg;base64,') && newData.val().length <= 200000"
+              },
+              "at": {
+                ".validate": "newData.isNumber()"
+              },
+              "$other": {
+                ".validate": false
+              }
             }
           }
         },
@@ -51,10 +96,18 @@
               "$uid": {
                 ".write": "auth != null && auth.uid === $uid && $artist !== $uid && !data.exists() && root.child('crews').child($code).child('members').child(auth.uid).exists() && root.child('crews').child($code).child('drawings').child($wk).child($artist).exists()",
                 ".validate": "newData.hasChildren(['guess', 'correct', 'at'])",
-                "guess": { ".validate": "newData.isString() && newData.val().length <= 60" },
-                "correct": { ".validate": "newData.isBoolean()" },
-                "at": { ".validate": "newData.isNumber()" },
-                "$other": { ".validate": false }
+                "guess": {
+                  ".validate": "newData.isString() && newData.val().length <= 60"
+                },
+                "correct": {
+                  ".validate": "newData.isBoolean()"
+                },
+                "at": {
+                  ".validate": "newData.isNumber()"
+                },
+                "$other": {
+                  ".validate": false
+                }
               }
             }
           }
@@ -63,10 +116,18 @@
           "$id": {
             ".write": "auth != null && !data.exists() && newData.child('mid').val() === auth.uid && root.child('crews').child($code).child('members').child(auth.uid).exists()",
             ".validate": "newData.hasChildren(['type', 'mid', 'text', 'at'])",
-            "type": { ".validate": "newData.val() === 'chat' || newData.val() === 'sys'" },
-            "mid": { ".validate": "newData.isString()" },
-            "text": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 300" },
-            "at": { ".validate": "newData.isNumber()" },
+            "type": {
+              ".validate": "newData.val() === 'chat' || newData.val() === 'sys'"
+            },
+            "mid": {
+              ".validate": "newData.isString()"
+            },
+            "text": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 300"
+            },
+            "at": {
+              ".validate": "newData.isNumber()"
+            },
             "r": {
               "$rk": {
                 ".validate": "$rk === 'fire' || $rk === 'lol' || $rk === 'clap'",
@@ -76,10 +137,18 @@
                 }
               }
             },
-            "$other": { ".validate": false }
+            "$other": {
+              ".validate": false
+            }
           }
         },
-        "$other": { ".validate": false }
+        "turf": {
+          ".write": "auth != null && !data.exists() && data.parent().child('members').child(auth.uid).exists() && newData.val() === root.child('users').child(auth.uid).child('turf').val()",
+          ".validate": "newData.isString() && (!data.exists() || data.val() === newData.val())"
+        },
+        "$other": {
+          ".validate": false
+        }
       }
     }
   }

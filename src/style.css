@@ -43,7 +43,7 @@ h1{font-size:clamp(28px,6vw,44px);line-height:1.05;margin:18px 0 4px;text-wrap:b
 .msg small{color:var(--mute);font-size:13px}
 .rx{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}.rx button{border:1px solid var(--line);background:var(--bg);border-radius:99px;padding:2px 9px;font-size:13px;cursor:pointer;color:var(--ink);min-height:30px}.rx button.me{border-color:var(--cob)}
 .send{display:flex;gap:8px;margin-top:12px}
-input[type=text]{width:100%;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font-size:16px}
+input[type=text],input[type=email],select{width:100%;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font-size:16px}
 input:focus,button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 .btn{background:var(--cob);color:#fff;border:0;border-radius:12px;padding:12px 18px;font-weight:700;cursor:pointer;min-height:46px;white-space:nowrap}
 .btn.alt{background:var(--card);color:var(--ink);border:2px solid var(--line)}
@@ -71,3 +71,9 @@ canvas{width:100%;max-width:420px;aspect-ratio:1;background:#fff;border-radius:1
 .hero{min-height:100vh;background:var(--cob);color:#fff;display:flex;align-items:center}
 .hero .card{color:var(--ink)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.err{color:var(--coral);margin:10px 0 0;font-weight:700;min-height:1em}
+.err:empty{margin:0}
+select:disabled{opacity:.7}
+.pill.me{padding:3px;min-height:40px;display:grid;place-items:center}.pill.me .av{width:34px;height:34px}
+.lockn{background:color-mix(in srgb,var(--sun) 22%,var(--card));border-radius:10px;padding:8px 12px;margin:8px 0 0;font-size:14px}
+.tut .big{font-size:56px;margin:14px 0 8px}
