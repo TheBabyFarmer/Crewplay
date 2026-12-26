@@ -5,8 +5,9 @@ import './style.css';
 import { $, esc, LS, rid, COLORS, parseColor, textOn, norm, rng, pick, pad, fmt, mmss, ordinal, ago } from './util.js';
 import { WK, WK_LABEL, TURF, setTurf } from './week.js';
 import { TURFS, DEFAULT_TURF } from './turfs.js';
-import { weekContent, promptFor } from './content.js';
+import { weekContent, promptFor, loadWeekSet } from './content.js';
 import { demoStore, seedDemo } from './store/demo.js';
+import { adminPage, isAdmin } from './admin.js';
 
 // Firebase settings come from environment variables (see .env.example).
 // With no database URL set, the app runs in demo mode on this device only.
@@ -208,6 +209,7 @@ async function profileSheet(){
       <p class="muted" style="margin:0 0 8px">You play for one crew at a time. To join a different one, leave this crew first.</p>
       <div id="lv"><button class="btn alt" id="lvb">Leave crew</button></div></div>` : ''}
     <div class="card"><button class="btn alt" id="hw">How Crewplay works</button></div>
+    <div class="card" id="adm" hidden><button class="btn alt" id="admb">Admin: weekly content</button></div>
     <div class="card"><p class="muted" style="margin:0 0 8px">${store.account()?.email ? 'Signed in as '+esc(store.account().email) : 'Signed in'}</p><button class="btn alt" id="so">Sign out</button></div>`);
   const read = bindProfileForm(profile);
   $('#sv').onclick = async () => { const f = read(); if(!f) return;
@@ -224,8 +226,13 @@ async function profileSheet(){
     };
   };
   $('#hw').onclick = () => { closeOv(true); renderTutorial(goHome); };
+  isAdmin(store).then(yes => { if(yes && $('#adm')){ $('#adm').hidden = false; $('#admb').onclick = openAdmin; } });
   $('#so').onclick = async () => { await store.signOut(); location.reload(); };
 }
+
+const openAdmin = () => adminPage({ store, ov, head, esc, $ });
+// Opening the app with #admin on the end goes straight to the admin page.
+addEventListener('hashchange', () => { if(location.hash === '#admin' && profile) openAdmin(); });
 
 // ---------- crews ----------
 const goHome = () => profile.crew ? open(profile.crew) : renderJoin();
@@ -273,6 +280,7 @@ async function open(c){
   let t = await store.get(`crews/${c}/turf`);
   if(!t && await store.get(`crews/${c}/members/${meId()}`)){ t = profile.turf; try{ await store.set(`crews/${c}/turf`, t); }catch(e){ console.warn(e); } }
   setTurf(t);
+  await loadWeekSet(store);
   unsub = store.sub(c, v => { crew = v; if(!crew){ renderJoin('That crew is no longer available.'); return; } render(); });
 }
 
@@ -490,5 +498,6 @@ const invite = () => shareSheet('Invite your crew', `Join ${crew.name} on ${APP}
   if(!acct || acct.anonymous) return renderSignIn();
   profile = await store.get(`users/${acct.uid}`);
   if(!profile) return renderProfileFirst();
-  goHome();
+  await goHome();
+  if(location.hash === '#admin') openAdmin();
 })();

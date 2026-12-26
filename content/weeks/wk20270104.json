@@ -1,0 +1,127 @@
+{
+  "week": "wk20270104",
+  "status": "draft",
+  "trivia": [
+    {
+      "cat": "Geography",
+      "q": "Which river flows through Cairo?",
+      "a": "Nile",
+      "wrong": [
+        "Tigris",
+        "Euphrates",
+        "Jordan"
+      ]
+    },
+    {
+      "cat": "Science",
+      "q": "What is the most abundant gas in Earth's atmosphere?",
+      "a": "Nitrogen",
+      "wrong": [
+        "Oxygen",
+        "Carbon dioxide",
+        "Argon"
+      ]
+    },
+    {
+      "cat": "History",
+      "q": "Which civilisation built Machu Picchu?",
+      "a": "The Inca",
+      "wrong": [
+        "The Aztecs",
+        "The Maya",
+        "The Olmecs"
+      ]
+    },
+    {
+      "cat": "Movies",
+      "q": "Which film made the line \"I'll be back\" famous?",
+      "a": "The Terminator",
+      "wrong": [
+        "RoboCop",
+        "Predator",
+        "Die Hard"
+      ]
+    },
+    {
+      "cat": "Music",
+      "q": "Which instrument is Yo-Yo Ma famous for playing?",
+      "a": "Cello",
+      "wrong": [
+        "Violin",
+        "Piano",
+        "Double bass"
+      ]
+    },
+    {
+      "cat": "Sport",
+      "q": "In golf, what is one stroke under par on a hole called?",
+      "a": "Birdie",
+      "wrong": [
+        "Eagle",
+        "Bogey",
+        "Albatross"
+      ]
+    },
+    {
+      "cat": "Art",
+      "q": "Who painted the ceiling of the Sistine Chapel?",
+      "a": "Michelangelo",
+      "wrong": [
+        "Leonardo da Vinci",
+        "Raphael",
+        "Donatello"
+      ]
+    },
+    {
+      "cat": "Tech",
+      "q": "What does \"CPU\" stand for?",
+      "a": "Central Processing Unit",
+      "wrong": [
+        "Computer Personal Unit",
+        "Central Program Utility",
+        "Core Processing Unit"
+      ]
+    }
+  ],
+  "puzzles": [
+    {
+      "q": "Rearrange the letters of DORMITORY into two words that describe it.",
+      "a": [
+        "dirty room",
+        "dirtyroom"
+      ],
+      "h": "Not the cleanest place to sleep."
+    },
+    {
+      "q": "Three padlock digits: the first is double the second, the third is the first plus the second, and all three add up to 12. Enter all three digits.",
+      "a": [
+        "426"
+      ],
+      "h": "The middle digit is 2."
+    },
+    {
+      "q": "What has keys but can't open locks, and you can play it but it isn't a game?",
+      "a": [
+        "piano",
+        "apiano"
+      ],
+      "h": "It has 88 of those keys."
+    }
+  ],
+  "words": [
+    "pirate ship",
+    "snowflake",
+    "cupcake",
+    "zombie",
+    "flamingo",
+    "helicopter",
+    "volleyball",
+    "hedgehog",
+    "ice cream",
+    "mailbox",
+    "crocodile",
+    "roller coaster",
+    "tooth fairy",
+    "spaceship"
+  ]
+}

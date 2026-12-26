@@ -1,0 +1,126 @@
+{
+  "week": "wk20261228",
+  "status": "draft",
+  "trivia": [
+    {
+      "cat": "Geography",
+      "q": "What is the smallest country in the world by area?",
+      "a": "Vatican City",
+      "wrong": [
+        "Monaco",
+        "San Marino",
+        "Liechtenstein"
+      ]
+    },
+    {
+      "cat": "Science",
+      "q": "Which blood type is known as the universal donor?",
+      "a": "O negative",
+      "wrong": [
+        "AB positive",
+        "A negative",
+        "B positive"
+      ]
+    },
+    {
+      "cat": "History",
+      "q": "In which year did the Titanic sink?",
+      "a": "1912",
+      "wrong": [
+        "1905",
+        "1918",
+        "1923"
+      ]
+    },
+    {
+      "cat": "Music",
+      "q": "Which singer is widely known as the \"Queen of Pop\"?",
+      "a": "Madonna",
+      "wrong": [
+        "Britney Spears",
+        "Whitney Houston",
+        "Cher"
+      ]
+    },
+    {
+      "cat": "TV",
+      "q": "In \"Friends\", what is the name of the gang's coffee shop?",
+      "a": "Central Perk",
+      "wrong": [
+        "Java Joe's",
+        "The Grind",
+        "Monk's Café"
+      ]
+    },
+    {
+      "cat": "Sport",
+      "q": "How many rings are on the Olympic flag?",
+      "a": "5",
+      "wrong": [
+        "4",
+        "6",
+        "7"
+      ]
+    },
+    {
+      "cat": "Language",
+      "q": "What does the Latin phrase \"carpe diem\" mean?",
+      "a": "Seize the day",
+      "wrong": [
+        "Love conquers all",
+        "Day of rest",
+        "Know thyself"
+      ]
+    },
+    {
+      "cat": "Animals",
+      "q": "What is the fastest land animal?",
+      "a": "Cheetah",
+      "wrong": [
+        "Pronghorn",
+        "Lion",
+        "Greyhound"
+      ]
+    }
+  ],
+  "puzzles": [
+    {
+      "q": "What has a head and a tail but no body?",
+      "a": [
+        "coin",
+        "acoin"
+      ],
+      "h": "Flip it."
+    },
+    {
+      "q": "The lock panel shows: 3 → 9, 4 → 16, 5 → 25, 7 → ? Enter the missing number.",
+      "a": [
+        "49"
+      ],
+      "h": "Multiply the number by itself."
+    },
+    {
+      "q": "Take the first letter of each fruit: Orange, Pear, Elderberry, Nectarine. It tells you what to do to this lock.",
+      "a": [
+        "open"
+      ],
+      "h": "Read the first letters from top to bottom."
+    }
+  ],
+  "words": [
+    "tornado",
+    "astronaut",
+    "waterfall",
+    "dinosaur",
+    "toaster",
+    "parachute",
+    "submarine",
+    "trampoline",
+    "kangaroo",
+    "popcorn",
+    "haunted house",
+    "tractor",
+    "snail",
+    "telescope"
+  ]
+}

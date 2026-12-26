@@ -1,0 +1,127 @@
+{
+  "week": "wk20261221",
+  "status": "draft",
+  "trivia": [
+    {
+      "cat": "Geography",
+      "q": "Which country has the most natural lakes?",
+      "a": "Canada",
+      "wrong": [
+        "Russia",
+        "USA",
+        "Finland"
+      ]
+    },
+    {
+      "cat": "Science",
+      "q": "What is the chemical symbol for gold?",
+      "a": "Au",
+      "wrong": [
+        "Ag",
+        "Go",
+        "Gd"
+      ]
+    },
+    {
+      "cat": "History",
+      "q": "Who was the first person to walk on the Moon?",
+      "a": "Neil Armstrong",
+      "wrong": [
+        "Buzz Aldrin",
+        "Yuri Gagarin",
+        "John Glenn"
+      ]
+    },
+    {
+      "cat": "Music",
+      "q": "Which artist released the album \"Thriller\" in 1982?",
+      "a": "Michael Jackson",
+      "wrong": [
+        "Prince",
+        "Madonna",
+        "Stevie Wonder"
+      ]
+    },
+    {
+      "cat": "Movies",
+      "q": "In \"Home Alone\", which city is the family flying to when they leave Kevin behind?",
+      "a": "Paris",
+      "wrong": [
+        "London",
+        "Rome",
+        "New York"
+      ]
+    },
+    {
+      "cat": "Sport",
+      "q": "In American football, how many points is a touchdown worth before the extra point?",
+      "a": "6",
+      "wrong": [
+        "7",
+        "3",
+        "5"
+      ]
+    },
+    {
+      "cat": "Food",
+      "q": "Which country does paella come from?",
+      "a": "Spain",
+      "wrong": [
+        "Portugal",
+        "Italy",
+        "Mexico"
+      ]
+    },
+    {
+      "cat": "Flags",
+      "q": "Which country's flag features a cedar tree?",
+      "a": "Lebanon",
+      "wrong": [
+        "Cyprus",
+        "Canada",
+        "Morocco"
+      ]
+    }
+  ],
+  "puzzles": [
+    {
+      "q": "I'm tall when I'm young and short when I'm old. What am I?",
+      "a": [
+        "candle",
+        "acandle"
+      ],
+      "h": "Light me up."
+    },
+    {
+      "q": "Take the number of letters in the alphabet. Subtract the number of months in a year. Double what's left. That's the vault code.",
+      "a": [
+        "28"
+      ],
+      "h": "26 minus 12 comes first."
+    },
+    {
+      "q": "Each number is a letter's place in the alphabet: 11 · 5 · 25. Spell the word, and you'll have what you need.",
+      "a": [
+        "key",
+        "akey"
+      ],
+      "h": "1 = A, so 11 = K."
+    }
+  ],
+  "words": [
+    "igloo",
+    "pancake",
+    "penguin",
+    "scarecrow",
+    "treasure map",
+    "skateboard",
+    "jellyfish",
+    "campfire",
+    "unicorn",
+    "sandcastle",
+    "giraffe",
+    "hot air balloon",
+    "mermaid",
+    "windmill"
+  ]
+}
