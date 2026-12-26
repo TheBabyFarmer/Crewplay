@@ -1,7 +1,29 @@
-// Question banks for the weekly games, and the seeded picks that give every crew
-// its own set each week (same crew + same week = same questions for everyone).
+// The week's game content.
+// Normally it comes from Firebase (content/<week>), written there from the
+// content/weeks/*.json files in this repo. See "Weekly content" in the README.
+// If a week has no content uploaded, the built-in backup lists below are used
+// instead, picked at random per crew (same crew + same week = same set).
 import { rng, pick, hash } from './util.js';
 import { WK } from './week.js';
+import { checkWeek, toGameSet } from './content-check.js';
+
+// This week's uploaded set, or null when the backup lists are in use.
+let weekSet = null;
+export const usingWeekSet = () => !!weekSet;
+
+// Fetches this week's set once when a crew is opened. A missing or broken week falls back quietly.
+export async function loadWeekSet(store){
+  weekSet = null;
+  try{
+    const w = await store.get(`content/${WK}`);
+    if(!w) return;
+    const errs = checkWeek(w, WK);
+    if(errs.length){ console.warn(`Content for ${WK} has problems, using backup lists:`, errs); return; }
+    weekSet = toGameSet(w);
+  }catch(e){ console.warn('Could not load this week\'s content, using backup lists.', e); }
+}
+
+// ---- Backup lists ----
 
 export const TRIVIA = [
  ['Which planet has the most moons?',['Saturn','Jupiter','Neptune','Mars']],
@@ -58,7 +80,12 @@ export const PUZZLES = [
 export const PROMPTS = ['sun','house','fish','cat','rocket','pizza','guitar','umbrella','snowman','castle','bicycle','octopus','volcano','lighthouse','dragon','cactus','robot','hamburger','rainbow','ghost','spider','tree','car','crown'];
 
 export function weekContent(code){
+  if(weekSet) return { trivia: weekSet.trivia, puzzles: weekSet.puzzles };
   const r = rng(code+WK);
   return { trivia: pick(TRIVIA, 8, r), puzzles: pick(PUZZLES, 3, r) };
 }
-export const promptFor = (code, mid) => PROMPTS[hash(code+WK+mid) % PROMPTS.length];
+// Each player's secret drawing word for the week.
+export function promptFor(code, mid){
+  const words = weekSet?.words || PROMPTS;
+  return words[hash(code+WK+mid) % words.length];
+}

@@ -136,3 +136,27 @@ test('everything else is closed', async () => {
   await no(set(ref(A.db, 'junk'), 1));
   await no(set(A.r('/junk'), 1));
 });
+
+// Weekly content: written by the upload script (which skips the rules) or by an admin.
+// `owner` writes straight to the emulator, the way the upload script writes to the real database.
+const asOwner = (path, val) => fetch(`http://127.0.0.1:9000/${path}.json?ns=demo-crewplay-default-rtdb`,
+  { method:'PUT', headers:{ Authorization:'Bearer owner' }, body:JSON.stringify(val) }).then(r => assert.ok(r.ok));
+const weekSet = (wk, opens) => ({ week:wk, status:'draft', opensAt:opens, trivia:[{ q:'q', a:'a', wrong:['b','c','d'] }], puzzles:[{ q:'r', a:['x'], h:'h' }], words:['a'] });
+
+test('weekly content: only opened weeks can be read, only admins can edit', async () => {
+  const past = 'wk20200106', future = 'wk20990105';
+  await asOwner(`content/${past}`, { ...weekSet(past, 1), trivia:[{ q:'q', a:'a', wrong:['b','c','d'] }] });
+  await asOwner(`content/${future}`, { ...weekSet(future, Date.now() + 864e5 * 365), trivia:[{ q:'q', a:'a', wrong:['b','c','d'] }] });
+  await ok(get(ref(A.db, `content/${past}`)));          // an opened week can be read
+  await no(get(ref(A.db, `content/${future}`)));        // no peeking at next week's answers
+  await no(get(ref(A.db, 'content')));                  // or listing every week
+  await no(set(ref(A.db, `content/${past}/status`), 'approved'));   // players can't edit
+  await no(set(ref(A.db, `admins/${A.uid}`), true));               // or make themselves admin
+
+  await asOwner(`admins/${C.uid}`, true);
+  await ok(get(ref(C.db, `content/${future}`)));        // an admin can review upcoming weeks
+  await ok(set(ref(C.db, `content/${future}`), { ...weekSet(future, 1), edited:true }));
+  await no(set(ref(C.db, `content/${future}`), { status:'draft' }));      // must stay a full week
+  await no(set(ref(C.db, 'content/not-a-week'), weekSet('not-a-week', 1)));
+  await no(get(ref(A.db, `admins/${C.uid}`)));          // the admin list isn't public
+});

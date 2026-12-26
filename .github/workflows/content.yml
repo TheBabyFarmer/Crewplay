@@ -1,0 +1,22 @@
+# Uploads the weekly game content to Firebase whenever content/ changes on main.
+# Needs one GitHub secret: FIREBASE_SERVICE_ACCOUNT (see README → Weekly content).
+# Netlify skips its build for content-only changes (netlify.toml), so this costs no Netlify credits.
+name: Upload weekly content
+on:
+  push:
+    branches: [main]
+    paths: ['content/**', 'scripts/**', 'src/content-check.js']
+  workflow_dispatch: {}   # lets you run it by hand from the Actions tab
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node scripts/check-content.mjs
+      # firebase-admin is only needed here, so it isn't added to the app's own packages.
+      - run: npm install --no-save --no-package-lock firebase-admin@14.5.1
+      - run: node scripts/upload-content.mjs
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}

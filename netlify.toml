@@ -3,6 +3,10 @@
 [build]
   command = "npm run build"
   publish = "dist"
+  # Skip the build (and its 15 credits) when a push only changes weekly content,
+  # the content scripts or GitHub settings. Content reaches the app through Firebase instead.
+  # (On a branch's first build both refs are the same, so it always builds.)
+  ignore = "[ \"$CACHED_COMMIT_REF\" != \"$COMMIT_REF\" ] && git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- . ':(exclude)content' ':(exclude)scripts' ':(exclude).github'"
 
 [build.environment]
   NODE_VERSION = "22"
