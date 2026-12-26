@@ -1,0 +1,127 @@
+{
+  "week": "wk20270111",
+  "status": "draft",
+  "trivia": [
+    {
+      "cat": "Geography",
+      "q": "Mount Everest sits on the border of Nepal and which other country?",
+      "a": "China",
+      "wrong": [
+        "India",
+        "Bhutan",
+        "Pakistan"
+      ]
+    },
+    {
+      "cat": "Science",
+      "q": "How many bones does a shark have?",
+      "a": "None",
+      "wrong": [
+        "About 100",
+        "About 200",
+        "About 300"
+      ]
+    },
+    {
+      "cat": "History",
+      "q": "Who was the first woman to win a Nobel Prize?",
+      "a": "Marie Curie",
+      "wrong": [
+        "Rosalind Franklin",
+        "Ada Lovelace",
+        "Florence Nightingale"
+      ]
+    },
+    {
+      "cat": "TV",
+      "q": "What is the name of the town in \"Stranger Things\"?",
+      "a": "Hawkins",
+      "wrong": [
+        "Riverdale",
+        "Twin Peaks",
+        "Derry"
+      ]
+    },
+    {
+      "cat": "Music",
+      "q": "Which country did ABBA come from?",
+      "a": "Sweden",
+      "wrong": [
+        "Norway",
+        "Denmark",
+        "Finland"
+      ]
+    },
+    {
+      "cat": "Sport",
+      "q": "Roughly how long is a marathon?",
+      "a": "42.2 km",
+      "wrong": [
+        "40 km",
+        "45.5 km",
+        "38.6 km"
+      ]
+    },
+    {
+      "cat": "Food",
+      "q": "Which spice gives most curries their yellow colour?",
+      "a": "Turmeric",
+      "wrong": [
+        "Saffron",
+        "Cumin",
+        "Paprika"
+      ]
+    },
+    {
+      "cat": "Words",
+      "q": "What is a group of crows called?",
+      "a": "A murder",
+      "wrong": [
+        "A parliament",
+        "A pride",
+        "A gaggle"
+      ]
+    }
+  ],
+  "puzzles": [
+    {
+      "q": "What gets wetter the more it dries?",
+      "a": [
+        "towel",
+        "atowel"
+      ],
+      "h": "You use it after a shower."
+    },
+    {
+      "q": "A farmer has 17 sheep. All but 9 run away. How many are left?",
+      "a": [
+        "9",
+        "nine"
+      ],
+      "h": "Read \"all but\" carefully."
+    },
+    {
+      "q": "Which word becomes shorter when you add two letters to it?",
+      "a": [
+        "short"
+      ],
+      "h": "The answer is hiding in the question."
+    }
+  ],
+  "words": [
+    "lawnmower",
+    "bubble bath",
+    "snowboard",
+    "wizard",
+    "vampire",
+    "butterfly",
+    "fire truck",
+    "roller skates",
+    "beehive",
+    "scuba diver",
+    "sloth",
+    "banana",
+    "alien",
+    "tent"
+  ]
+}
